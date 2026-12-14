@@ -1,0 +1,14 @@
+# Phase 1.1: Screen readback spike on QNX 8.0 (QEMU, screen-sw virtual display)
+# date: 2026-12-14T18:39:32Z
+# command: /data/spike-readback ffff2020 200
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+displays=1 size=1280x768
+left=ffff2020 (want ffff2020) right=ff20ff20 (want ff20ff20)
+post=0.963 ms readback mean=0.044 ms worst=0.071 ms mismatches=0/200
+PASS
+
+# repeat with a different colour
+displays=1 size=1280x768
+left=ff2040ff (want ff2040ff) right=ff20ff20 (want ff20ff20)
+post=0.729 ms readback mean=0.050 ms worst=0.104 ms mismatches=0/200
+PASS

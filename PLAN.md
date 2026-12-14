@@ -28,8 +28,8 @@
 - [ ] 0.2 Host CI: GitHub Actions runs `make test`, plus a QNX syntax check against stubs.
 
 ## Phase 1: test the QNX features the pitch depends on, early (results in `docs/evidence/`)
-- [ ] 1.1 Screen readback: draw on a top-layer window, then read the composed display back with `screen_read_display`, or the window with `screen_read_window`, on the virtual display (`screen-sw`). Record which one works.
-- [ ] 1.2 Restarts: `slm` or our own supervisor (no HAM in this SDP).
+- [x] 1.1 Screen readback: `screen_read_display()` from a display-manager context reads the composed display back on the `screen-sw` virtual display. 200/200 frames matched; mean 44 µs, worst 104 µs per 240×120 read. Log: `docs/evidence/qnx-spike-readback.txt`.
+- [x] 1.2 Restarts: neither HAM nor `slm` is in the QEMU image, so Telltale uses its own `supervisor` (Phase 6).
 - [ ] 1.3 CPU isolation: priorities, `SCHED_SPORADIC` and runmask (no APS in this SDP).
 - [ ] 1.4 secpol tools on the guest (`secpolcompile`, `secpollaunch`).
 
