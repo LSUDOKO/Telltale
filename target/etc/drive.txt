@@ -1,0 +1,114 @@
+# time_ms signals; played in a loop by replay
+0 ignition=1 speed=0 rpm=800 gear=0 brake=1 abs=0 airbag=0 oil=0 battery=0 coolant=0 seatbelt=1 engine=0 turn_l=0 turn_r=0 highbeam=0
+3000 seatbelt=0 gear=1 brake=0
+3500 speed=0.0 rpm=1500 gear=1
+3700 speed=2.0 rpm=1680 gear=1
+3900 speed=4.0 rpm=1860 gear=1
+4100 speed=6.0 rpm=2040 gear=1
+4300 speed=8.0 rpm=2220 gear=1
+4500 speed=10.0 rpm=2400 gear=1
+4700 speed=12.0 rpm=2580 gear=1
+4900 speed=14.0 rpm=2760 gear=1
+5100 speed=16.0 rpm=2940 gear=1
+5300 speed=18.0 rpm=3120 gear=2
+5500 speed=20.0 rpm=3300 gear=2
+5700 speed=22.0 rpm=3480 gear=2
+5900 speed=24.0 rpm=3660 gear=2
+6000 turn_l=1
+6100 speed=26.0 rpm=3840 gear=2
+6300 speed=28.0 rpm=4020 gear=2
+6500 speed=30.0 rpm=1500 gear=2
+6700 speed=32.0 rpm=1680 gear=2
+6900 speed=34.0 rpm=1860 gear=2
+7100 speed=36.0 rpm=2040 gear=3
+7300 speed=38.0 rpm=2220 gear=3
+7500 speed=40.0 rpm=2400 gear=3
+7700 speed=42.0 rpm=2580 gear=3
+7900 speed=44.0 rpm=2760 gear=3
+8100 speed=46.0 rpm=2940 gear=3
+8300 speed=48.0 rpm=3120 gear=3
+8500 speed=50.0 rpm=3300 gear=3
+8700 speed=52.0 rpm=3480 gear=3
+8900 speed=54.0 rpm=3660 gear=4
+9000 turn_l=0
+9100 speed=56.0 rpm=3840 gear=4
+9300 speed=58.0 rpm=4020 gear=4
+9500 speed=60.0 rpm=1500 gear=4
+9700 speed=62.0 rpm=1680 gear=4
+9900 speed=64.0 rpm=1860 gear=4
+10100 speed=66.0 rpm=2040 gear=4
+10300 speed=68.0 rpm=2220 gear=4
+10500 speed=70.0 rpm=2400 gear=4
+10700 speed=72.0 rpm=2580 gear=5
+10900 speed=74.0 rpm=2760 gear=5
+11100 speed=76.0 rpm=2940 gear=5
+11300 speed=78.0 rpm=3120 gear=5
+11500 speed=80.0 rpm=3300 gear=5
+11700 speed=82.0 rpm=3480 gear=5
+11900 speed=84.0 rpm=3660 gear=5
+12000 highbeam=1
+12100 speed=86.0 rpm=3840 gear=5
+12300 speed=88.0 rpm=4020 gear=5
+12500 speed=90.0 rpm=1500 gear=6
+12700 speed=90.0 rpm=1500 gear=6
+12900 speed=90.0 rpm=1500 gear=6
+13100 speed=90.0 rpm=1500 gear=6
+13300 speed=90.0 rpm=1500 gear=6
+13500 speed=90.0 rpm=1500 gear=6
+13700 speed=90.0 rpm=1500 gear=6
+13900 speed=90.0 rpm=1500 gear=6
+14100 speed=90.0 rpm=1500 gear=6
+14300 speed=90.0 rpm=1500 gear=6
+14500 speed=90.0 rpm=1500 gear=6
+14700 speed=90.0 rpm=1500 gear=6
+14900 speed=90.0 rpm=1500 gear=6
+15100 speed=90.0 rpm=1500 gear=6
+15300 speed=90.0 rpm=1500 gear=6
+16000 abs=1
+20000 abs=0
+22000 turn_r=1
+25000 turn_r=0 highbeam=0
+26000 speed=90.0 rpm=3500 gear=6
+26250 speed=87.5 rpm=3425 gear=5
+26500 speed=85.0 rpm=3350 gear=5
+26750 speed=82.5 rpm=3275 gear=5
+27000 speed=80.0 rpm=3200 gear=5
+27250 speed=77.5 rpm=3125 gear=5
+27500 speed=75.0 rpm=3050 gear=5
+27750 speed=72.5 rpm=2975 gear=5
+28000 speed=70.0 rpm=2900 gear=4
+28000 engine=1
+28250 speed=67.5 rpm=2825 gear=4
+28500 speed=65.0 rpm=2750 gear=4
+28750 speed=62.5 rpm=2675 gear=4
+29000 speed=60.0 rpm=2600 gear=4
+29250 speed=57.5 rpm=2525 gear=4
+29500 speed=55.0 rpm=2450 gear=4
+29750 speed=52.5 rpm=2375 gear=3
+30000 speed=50.0 rpm=2300 gear=3
+30250 speed=47.5 rpm=2225 gear=3
+30500 speed=45.0 rpm=2150 gear=3
+30750 speed=42.5 rpm=2075 gear=3
+31000 speed=40.0 rpm=2000 gear=3
+31250 speed=37.5 rpm=1925 gear=3
+31500 speed=35.0 rpm=1850 gear=2
+31750 speed=32.5 rpm=1775 gear=2
+32000 speed=30.0 rpm=1700 gear=2
+32250 speed=27.5 rpm=1625 gear=2
+32500 speed=25.0 rpm=1550 gear=2
+32750 speed=22.5 rpm=1475 gear=2
+33000 speed=20.0 rpm=1400 gear=2
+33000 engine=0
+33250 speed=17.5 rpm=1325 gear=1
+33500 speed=15.0 rpm=1250 gear=1
+33750 speed=12.5 rpm=1175 gear=1
+34000 speed=10.0 rpm=1100 gear=1
+34250 speed=7.5 rpm=1025 gear=1
+34500 speed=5.0 rpm=950 gear=1
+34750 speed=2.5 rpm=875 gear=1
+35000 speed=0.0 rpm=800 gear=1
+35250 speed=0.0 rpm=800 gear=1
+35500 speed=0.0 rpm=800 gear=1
+35750 speed=0.0 rpm=800 gear=1
+36500 gear=0 brake=1
+40000 speed=0
