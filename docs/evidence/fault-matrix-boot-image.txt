@@ -1,0 +1,57 @@
+Fault matrix on the boot image (host/make-image.sh), QNX 8.0 x86_64 in QEMU, 2026-12-14.
+The cockpit was started at boot by post_start; programs in /system/telltale.
+Run: PREFIX=/system/telltale sh /system/telltale/etc/faultmatrix.sh
+
+== 0. baseline: drive replay running
+state=OK frames=409 verified=409 failed=0 readback_us_max=953 latency_n=52 latency_us_mean=1674 latency_us_p99=14079 latency_us_max=14079 
+bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=2.92 mean=9.06 p50=7.83 p99=23.99 max=23.99
+
+== 1. infotainment tries to cover the warning lights (overdraw)
+faultctl: signal 16 sent to ivi (pid 372760)
+frames verified during fault: 61, failed: 0
+state=OK lamps_commanded=0x000 lamps_seen=0x000 
+faultctl: signal 1 sent to ivi (pid 372760)
+
+== 2. infotainment hangs in a busy loop at its priority (10)
+faultctl: signal 17 sent to ivi (pid 372760)
+bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=1.98 mean=5.76 p50=5.00 p99=14.98 max=14.98
+frames verified during fault: 190, failed: 0
+faultctl: signal 11 sent to ivi (pid 372760)
+
+== 3. CPU hog: busy threads at priority 50 on all CPUs but one, 6 s (above cluster, IVI and replay)
+faultctl: 1 busy threads at priority 50 for 6 s
+bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=2.89 mean=9.22 p50=7.94 p99=22.98 max=22.98
+frames verified during fault: 180, failed: 0
+state=OK latency_us_p99=19901 latency_us_max=23357 
+
+== 4. infotainment crashes (SIGSEGV); supervisor restarts it
+faultctl: signal 11 sent to ivi (pid 1249307)
+19:54:31.989 ivi: killed by signal 11; restarted as pid 1450010 in 648 us (restart 2)
+state=OK 
+
+== 5. cluster crashes; supervisor restarts it
+faultctl: signal 11 sent to clusterd (pid 372754)
+19:54:33.485 clusterd: killed by signal 11; restarted as pid 1495067 in 615 us (restart 1)
+
+== 6. vehicle bus goes silent (replay frozen): safety lamps must come on
+faultctl: signal 23 sent to replay (pid 372761)
+state=OK lamps_commanded=0x40f lamps_seen=0x40f 
+ignition  1        17039 ms ago
+speed     90       1738 ms ago
+rpm       1500     1738 ms ago
+gear      6        1738 ms ago
+brake     0        1238 ms ago
+abs       0        1238 ms ago
+airbag    0        1238 ms ago
+oil       0        1238 ms ago
+battery   0        4380 ms ago
+coolant   0        17039 ms ago
+faultctl: signal 25 sent to replay (pid 372761)
+
+== 7. telltaled itself crashes; supervisor restarts it
+faultctl: signal 11 sent to telltaled (pid 372738)
+19:54:37.208 telltaled: killed by signal 11; restarted as pid 1626136 in 669 us (restart 1)
+state=START-UP CHECK uptime_s=2.0 frames=39 verified=39 failed=0 
+
+== end: totals since the last telltaled start
+state=START-UP CHECK frames=39 verified=39 failed=0 demotions=0 recoveries=0 latency_n=1 latency_us_mean=835 latency_us_p99=835 latency_us_max=835 

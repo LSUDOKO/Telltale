@@ -374,8 +374,10 @@ int main(int argc, char **argv)
         struct tt_lamps lamps;
         tt_logic_eval(&logic, &snap.v, now, &lamps);
         if (snap.v.gen != last_gen) {
+            /* time only changes made while we run: the first snapshot after
+             * a (re)start may hold a change from long before */
+            if (last_gen != ~0u && snap.last_change_ns) pending_change = snap.last_change_ns;
             last_gen = snap.v.gen;
-            if (snap.last_change_ns) pending_change = snap.last_change_ns;
         }
         if (!have_drawn || lamps.mask != drawn_mask) {
             draw(&lamps);
