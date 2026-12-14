@@ -1,0 +1,18 @@
+Telltale demo storm on the redesigned UI (target/etc/demo.sh, recorded with
+ttgrab for docs/film/telltale-demo.mp4). Log lines come from /dev/telltale/stats
+sampled by demo.sh during the same run.
+
+t=23 before-overdraw: state=OK verified=406 failed=0 lamps_seen=0x019 latency_us_p99=24512
+t=31 overdraw: state=OK verified=552 failed=0 lamps_seen=0x019 latency_us_p99=24512
+t=38 hang: state=OK verified=684 failed=0 lamps_seen=0x019 latency_us_p99=24512
+t=45 crash-ivi: state=OK verified=812 failed=0 lamps_seen=0x019 latency_us_p99=24512
+t=51 hog: state=OK verified=918 failed=0 lamps_seen=0x019 latency_us_p99=24512
+t=57 bus-silent: state=OK verified=1024 failed=0 lamps_seen=0x21f latency_us_p99=24512
+t=61 telltaled-restarted: state=OK verified=63 failed=0 lamps_seen=0x21f
+t=69 no-wm: state=OK verified=52 failed=0 lamps_seen=0x000 latency_us_p99=6441
+t=78 no-wm-overdraw: state=FAULT verified=53 failed=2377 lamps_seen=0x000 latency_us_p99=6441
+t=79 end: state=OK verified=73 failed=2396 lamps_seen=0x402 latency_us_p99=1152422
+20:38:45.683 ivi: killed by signal 11; restarted as pid 7315484 in 1489 us (restart 1)
+20:38:57.625 telltaled: killed by signal 11; restarted as pid 8806431 in 1359 us (restart 1)
+telltaled: check failed: brake abs airbag oil battery coolant seatbelt engine turn_l turn_r highbeam (122880 px differ)
+telltaled: warning lights verified again after 8995616 us

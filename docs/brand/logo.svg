@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128" role="img" aria-label="Telltale — warning lights that survive the infotainment">
+  <title>Telltale</title>
+  <desc>The eye that watches the telltales: a verified-on-glass safety strip for QNX 8.0.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#153a63"/>
+      <stop offset="1" stop-color="#081f3c"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".28"/>
+      <stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(8 10) scale(1.6875)">
+    <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#tile)" stroke="#2b5d8f" stroke-width="2"/>
+    <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sheen)"/>
+    <path d="M14 32c5.5-9.5 11.5-13 18-13s12.5 3.5 18 13c-5.5 9.5-11.5 13-18 13s-12.5-3.5-18-13z"
+          fill="none" stroke="#f2f7ff" stroke-width="3.2" stroke-linejoin="round"/>
+    <circle cx="32" cy="32" r="6.4" fill="#38bdf8"/>
+    <circle cx="29.8" cy="29.8" r="2" fill="#ffffff"/>
+  </g>
+  <text x="140" y="68" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="54" font-weight="700" letter-spacing="6" fill="#eef4fb">TELLTALE</text>
+  <text x="142" y="102" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="19" font-weight="500" letter-spacing="3.5" fill="#8494ab">WARNING LIGHTS THAT SURVIVE THE INFOTAINMENT</text>
+</svg>

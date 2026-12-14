@@ -2,6 +2,7 @@
 
 **Name:** Telltale
 **Tagline:** Warning lights that survive the infotainment: QNX 8.0 checks the real pixels.
+**Artwork:** ![Telltale logo](brand/logo.svg) · brand board: `docs/brand/brand-board.png`; the cockpit UI was redesigned (Liquid-Glass panels, labelled lamp wells, verification pill) and the full fault matrix plus demo film were re-recorded on QNX afterwards — see `docs/evidence/fault-matrix-redesign.txt`.
 **Track:** Automotive & Mobility
 **Repo:** https://github.com/ZINKUNO/Telltale
 **Video:** docs/film/telltale-demo.mp4 (upload to YouTube and paste the link here)

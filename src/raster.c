@@ -20,6 +20,81 @@ void tt_rect(const struct tt_buf *b, int x, int y, int w, int h, uint32_t c)
     }
 }
 
+static int ch(uint32_t c, int sh) { return (int)((c >> sh) & 0xff); }
+
+uint32_t tt_lerp(uint32_t a, uint32_t b, int num, int den)
+{
+    if (den <= 0) return a;
+    if (num < 0) num = 0;
+    if (num > den) num = den;
+    uint32_t o = 0xff000000u;
+    for (int sh = 16; sh >= 0; sh -= 8)
+        o |= (uint32_t)(ch(a, sh) + (ch(b, sh) - ch(a, sh)) * num / den) << sh;
+    return o;
+}
+
+uint32_t tt_blend(uint32_t fg, uint32_t bg)
+{
+    int a = ch(fg, 24);
+    if (a >= 255) return fg | 0xff000000u;
+    if (a <= 0) return bg;
+    uint32_t o = 0xff000000u;
+    for (int sh = 16; sh >= 0; sh -= 8)
+        o |= (uint32_t)((ch(fg, sh) * a + ch(bg, sh) * (255 - a)) / 255) << sh;
+    return o;
+}
+
+void tt_vgrad(const struct tt_buf *b, int x, int y, int w, int h, uint32_t top, uint32_t bot)
+{
+    for (int j = 0; j < h; j++) {
+        int yy = y + j;
+        if (yy < 0 || yy >= b->h) continue;
+        uint32_t c = tt_lerp(top, bot, h > 1 ? j : 0, h > 1 ? h - 1 : 1);
+        tt_rect(b, x, yy, w, 1, c);
+    }
+}
+
+/* pixels cut from row j of a rounded rect of height h and radius r */
+static int row_inset(int j, int h, int r)
+{
+    int d = j < r ? j : (h - 1 - j < r ? h - 1 - j : r);
+    if (d >= r || r <= 0) return 0;
+    double v = (double)r * r - (double)(r - d) * (r - d);
+    int inset = (int)((double)r - sqrt(v > 0 ? v : 0));
+    return inset < 0 ? 0 : inset;
+}
+
+void tt_rrect(const struct tt_buf *b, int x, int y, int w, int h, int r, uint32_t c)
+{
+    int rmax = (w < h ? w : h) / 2;
+    if (r > rmax) r = rmax;
+    if (r < 0) r = 0;
+    for (int j = 0; j < h; j++) {
+        int yy = y + j;
+        if (yy < 0 || yy >= b->h) continue;
+        int in = row_inset(j, h, r);
+        tt_rect(b, x + in, yy, w - 2 * in, 1, c);
+    }
+}
+
+void tt_glass_panel(const struct tt_buf *b, int x, int y, int w, int h, int r,
+                    uint32_t top, uint32_t bot, uint32_t edge)
+{
+    tt_rrect(b, x, y, w, h, r, edge);
+    int rmax = (w < h ? w : h) / 2;
+    if (r > rmax) r = rmax;
+    for (int j = 1; j < h - 1; j++) {
+        int yy = y + j;
+        if (yy < 0 || yy >= b->h) continue;
+        uint32_t c = tt_lerp(top, bot, h > 2 ? j - 1 : 0, h > 2 ? h - 2 : 1);
+        /* sheen: the top rows catch the light, Liquid-Glass style */
+        int sheen = 26 - 26 * j / (h > 2 ? h : 1);
+        if (sheen > 0) c = tt_blend((uint32_t)(sheen << 24) | 0xffffffu, c);
+        int in = row_inset(j - 1, h - 2, r > 0 ? r - 1 : 0) + 1;
+        tt_rect(b, x + in, yy, w - 2 * in, 1, c);
+    }
+}
+
 void tt_frame(const struct tt_buf *b, int x, int y, int w, int h, int t, uint32_t c)
 {
     tt_rect(b, x, y, w, t, c);
@@ -62,6 +137,41 @@ void tt_arc(const struct tt_buf *b, int cx, int cy, int r, int t, double a0, dou
 void tt_ring(const struct tt_buf *b, int cx, int cy, int r, int t, uint32_t c)
 {
     tt_arc(b, cx, cy, r, t, 0, 360, c);
+}
+
+void tt_ellipse(const struct tt_buf *b, int cx, int cy, int rx, int ry, uint32_t c)
+{
+    if (rx <= 0 || ry <= 0) return;
+    for (int j = -ry; j <= ry; j++) {
+        int y = cy + j;
+        if (y < 0 || y >= b->h) continue;
+        double f = 1.0 - (double)j * j / ((double)ry * ry);
+        int dx = (int)((double)rx * sqrt(f > 0 ? f : 0));
+        tt_rect(b, cx - dx, y, 2 * dx + 1, 1, c);
+    }
+}
+
+void tt_ellipse_ring(const struct tt_buf *b, int cx, int cy, int rx, int ry, int t,
+                     uint32_t inner, uint32_t outer)
+{
+    tt_ellipse(b, cx, cy, rx, ry, outer);
+    int ix = rx - t, iy = ry - t;
+    if (ix > 0 && iy > 0) tt_ellipse(b, cx, cy, ix, iy, inner);
+}
+
+void tt_logo_mark(const struct tt_buf *b, int x, int y, int s)
+{
+    if (s < 8) return;
+    int r = s / 4;
+    tt_glass_panel(b, x, y, s, s, r, 0xff153a63u, 0xff081f3cu, 0xff2b5d8fu);
+    int cx = x + s / 2, cy = y + s / 2;
+    int rx = s * 33 / 100, ry = s * 21 / 100;
+    int t = s / 14 > 1 ? s / 14 : 1;
+    uint32_t inner = tt_lerp(0xff153a63u, 0xff081f3cu, s / 2, s > 1 ? s : 1);
+    tt_ellipse_ring(b, cx, cy, rx, ry, t, inner, 0xfff2f7ffu);
+    int pr = s * 11 / 100 > 1 ? s * 11 / 100 : 1;
+    tt_disc(b, cx, cy, pr, TT_BR_ACCENT);
+    tt_disc(b, cx - pr / 3, cy - pr / 3, pr / 2 > 0 ? pr / 2 : 1, 0xffffffffu);
 }
 
 static long edge(int ax, int ay, int bx, int by, int px, int py)
@@ -173,6 +283,31 @@ int tt_text(const struct tt_buf *b, int x, int y, int scale, const char *s, uint
                     tt_rect(b, x + k * scale, y + r * scale, scale, scale, c);
     }
     return x - x0;
+}
+
+int tt_text_c(const struct tt_buf *b, int cx, int y, int scale, const char *s, uint32_t c)
+{
+    int x = cx - tt_text_width(scale, s) / 2;
+    tt_text(b, x, y, scale, s, c);
+    return x;
+}
+
+void tt_text_spaced(const struct tt_buf *b, int x, int y, int scale, int gap, const char *s, uint32_t c)
+{
+    for (; *s; s++, x += 6 * scale + gap) {
+        const uint8_t *g = glyph(*s);
+        if (!g) continue;
+        for (int r = 0; r < 7; r++)
+            for (int k = 0; k < 5; k++)
+                if (g[r] & (0x10 >> k))
+                    tt_rect(b, x + k * scale, y + r * scale, scale, scale, c);
+    }
+}
+
+int tt_text_spaced_width(int scale, int gap, const char *s)
+{
+    int n = (int)strlen(s);
+    return n ? n * (6 * scale + gap) - gap : 0;
 }
 
 /* segments a b c d e f g, bit 0 = a */
