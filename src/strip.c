@@ -132,6 +132,19 @@ int tt_strip_lit_pixels(int lamp, int W, int H)
 void tt_strip_check(const struct tt_buf *rb, const struct tt_lamps *exp, struct tt_check *out)
 {
     memset(out, 0, sizeof *out);
+    /* the image the strip should show, for the pixel compare */
+    uint32_t *px = malloc((size_t)rb->w * rb->h * 4);
+    struct tt_buf e = { px, rb->w, rb->h, rb->w };
+    if (px) tt_strip_render(&e, exp);
+    long d = 0;
+    if (px)
+        for (int y = 0; y < rb->h; y++) {
+            const uint32_t *a = tt_at(rb, 0, y), *bb = tt_at(&e, 0, y);
+            for (int x = 0; x < rb->w; x++)
+                if ((a[x] ^ bb[x]) & 0x00ffffff) d++;
+        }
+    out->diff_px = px ? d : -1;
+
     for (int i = 0; i < TT_LAMP_COUNT; i++) {
         struct tt_cell c;
         tt_strip_cell(i, rb->w, rb->h, &c);
@@ -144,21 +157,20 @@ void tt_strip_check(const struct tt_buf *rb, const struct tt_lamps *exp, struct 
             out->seen[i] = TT_SEEN_DARK_ST;
         else
             out->seen[i] = TT_SEEN_OBSCURED;
+        /* "dark" must mean the unlit lamp is visible, not that something
+         * else covers it: the cell has to match the expected image too */
+        long cd = 0;
+        if (px)
+            for (int y = c.y; y < c.y + c.h; y++) {
+                const uint32_t *a = tt_at(rb, 0, y), *bb = tt_at(&e, 0, y);
+                for (int x = c.x; x < c.x + c.w; x++)
+                    if ((a[x] ^ bb[x]) & 0x00ffffff) cd++;
+            }
+        if (cd > (long)c.w * c.h * TT_CELL_DIFF)
+            out->seen[i] = TT_SEEN_OBSCURED;
         int ok = exp->lit[i] ? out->seen[i] == TT_SEEN_LIT_ST : out->seen[i] == TT_SEEN_DARK_ST;
         out->ok[i] = (uint8_t)ok;
         if (!ok) out->bad++;
     }
-    /* pixel-exact compare against the expected image */
-    uint32_t *px = malloc((size_t)rb->w * rb->h * 4);
-    if (!px) { out->diff_px = -1; return; }
-    struct tt_buf e = { px, rb->w, rb->h, rb->w };
-    tt_strip_render(&e, exp);
-    long d = 0;
-    for (int y = 0; y < rb->h; y++) {
-        const uint32_t *a = tt_at(rb, 0, y), *bb = tt_at(&e, 0, y);
-        for (int x = 0; x < rb->w; x++)
-            if ((a[x] ^ bb[x]) & 0x00ffffff) d++;
-    }
-    out->diff_px = d;
     free(px);
 }
