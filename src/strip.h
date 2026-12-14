@@ -15,6 +15,7 @@
 
 #define TT_STRIP_BG      0xff05070bu
 #define TT_SEEN_LIT      0.80     /* fraction of expected lit pixels */
+#define TT_CELL_DIFF 0.02   /* a cell may differ from the expected image in at most 2% of its pixels */
 #define TT_SEEN_DARK     0.05
 
 struct tt_cell { int x, y, w, h; };

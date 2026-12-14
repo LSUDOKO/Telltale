@@ -1,0 +1,26 @@
+telltaled on QNX 8.0 (x86_64 guest in QEMU), 2026-12-14.
+
+1. Signal change to verified pixels, measured inside telltaled (signald's
+   change time to a readback that matches), brake toggled 12 times:
+   latency_us_min=751 latency_us_mean=1386 latency_us_p50=1501 latency_us_p99=2397
+
+2. A hostile window, telltaled as a plain display manager (first version):
+   the infotainment raised itself to z=2000 and painted an advert over the
+   strip. The readback caught it on every frame:
+   state=FAULT failed=330
+   last_fault=check failed: brake abs airbag oil battery coolant seatbelt engine turn_l turn_r highbeam (122880 px differ)
+   A display-manager context could not list or move the window
+   (SCREEN_PROPERTY_WINDOW_COUNT = 0), so the fault could only be reported.
+
+   This run also found a bug in the check: with no lamp lit, a cover over
+   the strip read as "dark = correct". Each lamp cell must now match the
+   expected image within 2% of its pixels (src/strip.c, tests/test_core.c).
+
+3. telltaled as the window manager (SCREEN_WINDOW_MANAGER_CONTEXT): Screen
+   sends window changes to the window manager, and telltaled sets every
+   window's z-order and position itself. The same attack (faultctl overdraw,
+   brake abs airbag oil turn_l lit):
+   state=OK frames=110 verified=110 failed=0
+   lamps_commanded=0x10f lamps_seen=0x10f
+   The advert never reaches the display: docs/img/qnx-overdraw-blocked.png,
+   captured on QNX by ttgrab with screen_read_display().

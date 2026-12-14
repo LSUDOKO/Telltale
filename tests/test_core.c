@@ -131,10 +131,33 @@ static void test_strip(void)
     tt_strip_check(&b, &want, &k);
     CHECK(!k.ok[TT_BRAKE] && k.seen[TT_BRAKE] == TT_SEEN_OBSCURED && k.bad == 1 && k.diff_px > 0);
 
-    /* the whole strip covered: every lit lamp fails, dark lamps still "dark" */
+    /* the whole strip covered: every lamp fails, lit or dark, since the
+     * driver can see none of them */
     tt_fill(&b, 0xff202020);
     tt_strip_check(&b, &want, &k);
-    CHECK(k.bad == 3);
+    CHECK(k.bad == TT_LAMP_COUNT);
+    for (int i = 0; i < TT_LAMP_COUNT; i++) CHECK(k.seen[i] == TT_SEEN_OBSCURED);
+
+    /* an advert banner over a strip with nothing lit: still a failure */
+    struct tt_lamps dark; memset(&dark, 0, sizeof dark);
+    tt_strip_render(&b, &dark);
+    tt_rect(&b, 0, 0, W, H, 0xff3c1f5e);
+    tt_text(&b, 20, 20, 4, "SPECIAL OFFER", 0xffffffff);
+    tt_strip_check(&b, &dark, &k);
+    CHECK(k.bad == TT_LAMP_COUNT);
+
+    /* a small cover over one dark lamp's cell */
+    tt_strip_render(&b, &dark);
+    struct tt_cell oc; tt_strip_cell(TT_OIL, W, H, &oc);
+    tt_rect(&b, oc.x, oc.y, oc.w / 3, oc.h / 3, 0xffcccccc);
+    tt_strip_check(&b, &dark, &k);
+    CHECK(k.bad == 1 && !k.ok[TT_OIL] && k.seen[TT_OIL] == TT_SEEN_OBSCURED);
+
+    /* a few stray pixels (one in a cell) are tolerated */
+    tt_strip_render(&b, &dark);
+    tt_rect(&b, oc.x + 2, oc.y + 2, 2, 2, 0xffcccccc);
+    tt_strip_check(&b, &dark, &k);
+    CHECK(k.bad == 0);
 
     /* a lamp lit that should be dark (e.g. a stale frame) is a failure too */
     tt_strip_render(&b, &want);
