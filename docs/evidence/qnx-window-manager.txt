@@ -1,0 +1,32 @@
+Can the infotainment take Screen's window-manager role from telltaled?
+QNX 8.0 x86_64 guest in QEMU (boot image), 2026-12-14.
+
+telltaled owns the layout because it holds SCREEN_WINDOW_MANAGER_CONTEXT.
+Screen allows one window manager at a time.
+
+1. telltaled running; faultctl escalate 1000 20 (the infotainment's sandbox):
+   faultctl: now uid 1000 gid 1000
+   open /dev/vehicle for writing: Permission denied (denied)
+   raise to priority 61 (above telltaled): Operation not permitted
+   open a Screen window-manager context: Resource busy
+   (root gets the same "Resource busy" while telltaled holds it.)
+
+2. telltaled stopped (as in the ~1 ms between a crash and its restart):
+   open a Screen window-manager context: ALLOWED
+   So an infotainment that wins that race can take the role.
+
+3. What telltaled does then (faultctl grabwm 1000 20 holds the role as uid
+   1000; then telltaled is started):
+   telltaled: window-manager context: Resource busy; checking only
+   telltaled: check failed: brake abs airbag oil battery coolant seatbelt engine
+              turn_l turn_r highbeam (122880 px differ)
+   state=FAULT  window_manager=taken  verified=0  failed=262
+   The lamps are not shown (the imposter does not raise them), and the
+   readback reports it at once, naming every hidden lamp.
+
+4. When the imposter exits and telltaled restarts:
+   state=OK  window_manager=yes  failed=0
+
+Summary: while telltaled runs, nobody else can become window manager. If
+the role is taken in a restart gap, the lamps can be hidden, but not
+silently: the pixel check reports FAULT on the first frame.

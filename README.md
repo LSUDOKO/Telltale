@@ -22,15 +22,16 @@ Everything below was measured on QNX 8.0 (x86_64, QEMU with KVM, 2 vCPUs) and is
 
 | What | Result | Evidence |
 |---|---|---|
-| Signal to verified pixel, inside `telltaled` | 1.4 ms mean, 2.4 ms p99 | [qnx-telltaled.txt](docs/evidence/qnx-telltaled.txt) |
+| Signal to verified pixel, inside `telltaled` | mean 1.4–1.7 ms; p99 2.4 ms idle, up to 14 ms while the drive replays (n = 12–52 per run) | [qnx-telltaled.txt](docs/evidence/qnx-telltaled.txt), [fault-matrix-boot-image.txt](docs/evidence/fault-matrix-boot-image.txt) |
 | Write to `/dev/vehicle` until the lamp is seen on the display, measured from outside | 6–11 ms mean, 15–35 ms p99 | [fault-matrix.txt](docs/evidence/fault-matrix.txt) |
 | Infotainment raises an advert over the lamps | 58/58 frames verified; the advert never reaches the screen | fault matrix, step 1 |
 | Infotainment hangs in a busy loop | 201/201 frames verified | step 2 |
-| CPU hog at priority 50, above the cluster | 167/167 frames verified, p99 20 ms | step 3 |
+| CPU hog at priority 50 on 1 of the 2 vCPUs, above the cluster | 167/167 frames verified, p99 20 ms | step 3 |
 | Infotainment, cluster or `telltaled` crashes | restarted by `supervisor` in 0.5–1.4 ms | steps 4, 5, 7 |
 | Vehicle bus goes silent | after 500 ms, brake, ABS, airbag and oil light up as stale | step 6 |
 | Without the window manager (`telltaled -n`), the advert is drawn over the lamps | detected: state FAULT, 122,880 px differ, every lamp named | [qnx-telltaled.txt](docs/evidence/qnx-telltaled.txt), film at 1:15 |
 | Sandboxed infotainment tries to write `brake=0 airbag=0`, or to raise itself above `telltaled` | `Permission denied`, `Operation not permitted` | [qnx-security.txt](docs/evidence/qnx-security.txt) |
+| Infotainment tries to become Screen's window manager | `Resource busy` while `telltaled` runs; if it takes the role during a restart, `telltaled` reports `state=FAULT window_manager=taken` on the first frame | [qnx-window-manager.txt](docs/evidence/qnx-window-manager.txt) |
 | Boot image | the cockpit starts at boot, and the whole fault matrix passes again | [fault-matrix-boot-image.txt](docs/evidence/fault-matrix-boot-image.txt) |
 | Portable core (logic, strip check, renderer) | 127/127 host checks under ASan and UBSan | `make test` |
 
@@ -108,8 +109,8 @@ ttgrab /tmp/screen.ppm                     # what is really on the display
 - **Platform:** this runs in QEMU, with Screen's software renderer on a virtual display, not in a car or on a GPU. The readback checks Screen's composed output, not the panel.
 - **Not in this SDP:** HAM, `slm`, APS and CAN drivers are not available, so none of them is used. Vehicle data is a recorded drive written into `/dev/vehicle`.
 - **Sandbox:** there are no secpol tools in this image, so the sandbox uses permissions and `procmgr_ability()`. The priority cap is applied just after `posix_spawn()` returns, which leaves a short window before it takes effect.
-- **Load:** under a CPU hog, `telltaled`'s own latency p99 rose from about 3 ms to about 29 ms. Composition runs in the Screen server, at Screen's own priority.
-- **Window manager:** only `telltaled` is given the window-manager context. An infotainment that also had it could fight for the layout.
+- **Load:** the CPU hog spins 1 of the 2 vCPUs. With both spun at priority 50, the guest stopped answering (sshd and the network stack run lower), so that case was not measured. Under the 1-vCPU hog, `telltaled`'s own latency p99 rose from about 3 ms to about 29 ms, because composition runs in the Screen server, at Screen's priority.
+- **Window manager:** Screen allows one window manager, so nothing else can take the role while `telltaled` runs. In the ~1 ms restart gap, an infotainment could take it. It can then hide the lamps, but not silently: `telltaled` falls back to checking only, and reports FAULT.
 - **VNC:** QNX's VNC server shows our windows as black on this setup. Pictures and the film come from `ttgrab`, which uses `screen_read_display()`.
 
 Plan and history: [PLAN.md](PLAN.md). Licence: Apache-2.0.
