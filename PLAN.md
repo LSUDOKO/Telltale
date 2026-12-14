@@ -41,25 +41,25 @@
 - [x] 2.5 Unit tests for all four modules, run by `make test`.
 
 ## Phase 3: signal server `/dev/vehicle` (QNX resource manager)
-- [ ] 3.1 `resmgr_attach`, `write()` of signal frames, `read()` of the full state as text (`cat /dev/vehicle`).
-- [ ] 3.2 Subscribers register an event with `devctl`, and get a pulse on every change (`MsgDeliverEvent`).
-- [ ] 3.3 Every frame stamped with `ClockCycles()` on arrival, for end-to-end timing.
+- [x] 3.1 `resmgr_attach`, `write()` of signal frames, `read()` of the full state as text (`cat /dev/vehicle`).
+- [x] 3.2 Subscribers register an event with `devctl`, and get a pulse on every change (`MsgDeliverEvent`).
+- [x] 3.3 Every change stamped with `CLOCK_MONOTONIC` on arrival, for end-to-end timing.
 
 ## Phase 4: `telltaled`, the safety warning lights
-- [ ] 4.1 Own Screen context, top z-order window over the bottom strip of the display.
-- [ ] 4.2 Redraw on pulse; post; read back the pixels; compare against the model.
-- [ ] 4.3 Mismatch: redraw and count. Persistent mismatch: switch to a safe minimal mode that hides every other window.
-- [ ] 4.4 `/dev/telltale/stats`: frames, verified frames, mismatches, and a latency histogram from signal arrival to verified pixel.
-- [ ] 4.5 SCHED_FIFO priority 60, memory locked (`mlockall`).
+- [x] 4.1 Own Screen context, top z-order window over the strip at the top of the display.
+- [x] 4.2 Redraw on pulse; post; read back the pixels; compare against the model.
+- [x] 4.3 Mismatch: redraw and count. Changed on QNX: telltaled is the Screen window manager, so it sets every window's z-order and position and other programs cannot cover the lights at all. With `-n` it is only a display manager and reports covers it cannot remove.
+- [x] 4.4 `/dev/telltale/stats`: frames, verified frames, mismatches, and a latency histogram from signal arrival to verified pixel.
+- [x] 4.5 SCHED_FIFO priority 60, memory locked (`mlockall`).
 
 ## Phase 5: `clusterd` and `ivi`
-- [ ] 5.1 Cluster: speed with 7-segment digits, rpm bar, gear; middle layer.
-- [ ] 5.2 Infotainment: media and map placeholder, bottom layer. Fault modes: `crash`, `hang`, `hog` (busy loop), `overdraw` (tries to cover the warning lights).
+- [x] 5.1 Cluster: speed with 7-segment digits, rpm bar, gear; middle layer.
+- [x] 5.2 Infotainment: media and map placeholder, bottom layer. Fault modes: `crash`, `hang`, `hog` (busy loop), `overdraw` (tries to cover the warning lights).
 
 ## Phase 6: supervisor and fault injection
-- [ ] 6.1 `supervisor`: start the processes, `waitpid`, restart on death, log recovery time.
-- [ ] 6.2 `faultctl`: inject each fault by name; `replay`: play a recorded drive CSV into `/dev/vehicle` in real time.
-- [ ] 6.3 Fault matrix on QNX: each fault × measured warning-light latency and recovery time, in `docs/evidence/fault-matrix.txt`.
+- [x] 6.1 `supervisor`: start the processes, `waitpid`, restart on death, log recovery time.
+- [x] 6.2 `faultctl`: inject each fault by name; `replay`: play a recorded drive CSV into `/dev/vehicle` in real time.
+- [x] 6.3 Fault matrix on QNX: each fault × measured warning-light latency and recovery time, in `docs/evidence/fault-matrix.txt`.
 
 ## Phase 7: security policy
 - [ ] 7.1 secpol types per process. Infotainment cannot write to `/dev/vehicle` and cannot raise its priority.

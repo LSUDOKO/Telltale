@@ -1,0 +1,86 @@
+Telltale fault matrix, QNX 8.0 x86_64 guest in QEMU (KVM, 2 vCPUs), 2026-12-14.
+Produced by target/etc/faultmatrix.sh on the target, after target/etc/start.sh.
+
+Priorities (SCHED_FIFO): telltaled 60, signald 55, supervisor 50, replay 40,
+clusterd 30, ivi 10. "bench" (faultctl, priority 54) writes a lamp signal to
+/dev/vehicle and times, from outside, until /dev/telltale/stats reports the
+lamp seen on the display: write to verified pixel, including the stats read.
+
+Notes, read before the numbers:
+- Step 3 spins all CPUs but one. Spinning both vCPUs of this guest at
+  priority 50 left it unreachable until a reboot (sshd, io-sock and the
+  rest run lower). The warning lights kept running in that case too, but
+  it could not be measured, so it is not claimed here.
+- Under the hog, telltaled's own latency p99 rose from ~3 ms to ~29 ms:
+  telltaled is at 60, but composition runs in the Screen server, which
+  keeps its own priority. Raising Screen's priority is the next step.
+- Step 6: with the bus silent, every safety signal goes stale after 500 ms,
+  so brake, ABS, airbag and oil light up (lamps 0x04f), as the logic says.
+- Step 7: the gap while telltaled is restarted is the restart time plus
+  start-up; the new telltaled takes the window manager role back and
+  verifies again within its first frames.
+
+== 0. baseline: drive replay running
+state=OK frames=115 verified=115 failed=0 readback_us_max=1069 latency_n=11 latency_us_mean=1679 latency_us_p99=3463 latency_us_max=3463 
+bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=2.00 mean=8.68 p50=6.96 p99=34.94 max=34.94
+
+== 1. infotainment tries to cover the warning lights (overdraw)
+faultctl: signal 16 sent to ivi (pid 513650716)
+frames verified during fault: 58, failed: 0
+state=OK lamps_commanded=0x400 lamps_seen=0x400 
+faultctl: signal 1 sent to ivi (pid 513650716)
+
+== 2. infotainment hangs in a busy loop at its priority (10)
+faultctl: signal 17 sent to ivi (pid 513650716)
+bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=2.96 mean=10.75 p50=8.92 p99=33.92 max=33.92
+frames verified during fault: 201, failed: 0
+faultctl: signal 11 sent to ivi (pid 513650716)
+
+== 3. CPU hog: busy threads at priority 50 on all CPUs but one, 6 s (above cluster, IVI and replay)
+faultctl: 1 busy threads at priority 50 for 6 s
+bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=2.77 mean=8.24 p50=7.01 p99=19.99 max=19.99
+frames verified during fault: 167, failed: 0
+state=OK latency_us_p99=28623 latency_us_max=33698 
+
+== 4. infotainment crashes (SIGSEGV); supervisor restarts it
+faultctl: signal 11 sent to ivi (pid 514129922)
+19:37:22.154 ivi: killed by signal 11; restarted as pid 514289692 in 546 us (restart 2)
+state=OK 
+
+== 5. cluster crashes; supervisor restarts it
+faultctl: signal 11 sent to clusterd (pid 513650715)
+19:37:23.461 clusterd: killed by signal 11; restarted as pid 514371602 in 513 us (restart 1)
+
+== 6. vehicle bus goes silent (replay frozen): safety lamps must come on
+faultctl: signal 23 sent to replay (pid 513650717)
+state=OK lamps_commanded=0x04f lamps_seen=0x04f 
+ignition  1        3158 ms ago
+speed     0        3158 ms ago
+rpm       800      3158 ms ago
+gear      0        3158 ms ago
+brake     1        1257 ms ago
+abs       0        1257 ms ago
+airbag    0        1257 ms ago
+oil       0        1257 ms ago
+battery   0        3158 ms ago
+coolant   0        3158 ms ago
+faultctl: signal 25 sent to replay (pid 513650717)
+
+== 7. telltaled itself crashes; supervisor restarts it
+faultctl: signal 11 sent to telltaled (pid 513650714)
+19:37:27.223 telltaled: killed by signal 11; restarted as pid 514465819 in 1100 us (restart 1)
+state=OK uptime_s=2.5 frames=52 verified=52 failed=0 
+
+== end: totals since the last telltaled start
+state=OK frames=52 verified=52 failed=0 demotions=0 recoveries=0 latency_n=14 latency_us_mean=4457 latency_us_p99=35711 latency_us_max=35711 
+
+-- supervisor log
+19:36:42.116 signald: started, pid 513650711
+19:36:42.318 telltaled: started, pid 513650714
+19:36:42.520 clusterd: started, pid 513650715
+19:36:42.722 ivi: started, pid 513650716
+19:36:42.924 replay: started, pid 513650717
+19:37:14.907 ivi: killed by signal 11; restarted as pid 514129922 in 1421 us (restart 1)
+19:37:22.154 ivi: killed by signal 11; restarted as pid 514289692 in 546 us (restart 2)
+19:37:23.461 clusterd: killed by signal 11; restarted as pid 514371602 in 513 us (restart 1)
+19:37:27.223 telltaled: killed by signal 11; restarted as pid 514465819 in 1100 us (restart 1)

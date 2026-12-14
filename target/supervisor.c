@@ -1,0 +1,146 @@
+/* supervisor: starts the cockpit programs and restarts any that die.
+ *
+ *   supervisor [-p prio] [-l log] -f programs.conf
+ *
+ * programs.conf: one program per line, "name command args...". Lines starting
+ * with # are comments. Programs start in file order. When one exits for any
+ * reason, it is started again at once; the log gets one line per event with
+ * the time from noticing the death to the new process running. */
+#include <errno.h>
+#include <signal.h>
+#include <fcntl.h>
+#include <spawn.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/wait.h>
+#include "tt_qnx.h"
+
+#define MAXP 16
+#define MAXA 16
+
+extern char **environ;
+
+static struct prog {
+    char name[32];
+    char *argv[MAXA + 1];
+    pid_t pid;
+    unsigned restarts;
+    uint64_t started_ns;
+} progs[MAXP];
+static int nprogs;
+static FILE *logf;
+
+static void logline(const char *fmt, ...)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    struct tm tm;
+    gmtime_r(&ts.tv_sec, &tm);
+    char tbuf[32];
+    strftime(tbuf, sizeof tbuf, "%H:%M:%S", &tm);
+    va_list ap;
+    va_start(ap, fmt);
+    fprintf(logf, "%s.%03ld ", tbuf, ts.tv_nsec / 1000000);
+    vfprintf(logf, fmt, ap);
+    fputc('\n', logf);
+    fflush(logf);
+    va_end(ap);
+}
+
+static pid_t start(struct prog *p)
+{
+    pid_t pid;
+    posix_spawn_file_actions_t fa;
+    posix_spawn_file_actions_init(&fa);
+    char out[64];
+    snprintf(out, sizeof out, "/tmp/%s.log", p->name);
+    posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0);
+    posix_spawn_file_actions_addopen(&fa, 1, out, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    posix_spawn_file_actions_adddup2(&fa, 1, 2);
+    int r = posix_spawn(&pid, p->argv[0], &fa, NULL, p->argv, environ);
+    posix_spawn_file_actions_destroy(&fa);
+    if (r != 0) {
+        logline("%s: could not start %s: %s", p->name, p->argv[0], strerror(r));
+        return -1;
+    }
+    p->pid = pid;
+    p->started_ns = tt_now_ns();
+    return pid;
+}
+
+static int load(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    if (!f) { perror(path); return -1; }
+    char line[512];
+    while (fgets(line, sizeof line, f) && nprogs < MAXP) {
+        char *s = line;
+        while (*s == ' ' || *s == '\t') s++;
+        if (*s == '#' || *s == '\n' || !*s) continue;
+        struct prog *p = &progs[nprogs];
+        char *tok = strtok(s, " \t\n");
+        snprintf(p->name, sizeof p->name, "%s", tok);
+        int a = 0;
+        while ((tok = strtok(NULL, " \t\n")) && a < MAXA)
+            p->argv[a++] = strdup(tok);
+        p->argv[a] = NULL;
+        if (a) nprogs++;
+    }
+    fclose(f);
+    return nprogs;
+}
+
+int main(int argc, char **argv)
+{
+    int prio = 50, c;
+    const char *conf = NULL, *logpath = NULL;
+    while ((c = getopt(argc, argv, "p:f:l:")) != -1) {
+        if (c == 'p') prio = atoi(optarg);
+        else if (c == 'f') conf = optarg;
+        else if (c == 'l') logpath = optarg;
+    }
+    if (!conf) { fprintf(stderr, "usage: supervisor [-p prio] [-l log] -f programs.conf\n"); return 2; }
+    logf = logpath ? fopen(logpath, "a") : stderr;
+    if (!logf) logf = stderr;
+    if (tt_set_prio(prio) != 0) logline("supervisor: could not set priority %d", prio);
+    if (load(conf) <= 0) return 1;
+    for (int i = 0; i < nprogs; i++) {
+        if (start(&progs[i]) > 0)
+            logline("%s: started, pid %d", progs[i].name, progs[i].pid);
+        usleep(200000);      /* let each one attach before the next starts */
+    }
+    for (;;) {
+        int status;
+        pid_t pid = waitpid(-1, &status, 0);
+        if (pid < 0) {
+            if (errno == EINTR) continue;
+            sleep(1);
+            continue;
+        }
+        uint64_t t0 = tt_now_ns();
+        for (int i = 0; i < nprogs; i++) {
+            struct prog *p = &progs[i];
+            if (p->pid != pid) continue;
+            char why[48];
+            if (WIFSIGNALED(status))
+                snprintf(why, sizeof why, "killed by signal %d", WTERMSIG(status));
+            else
+                snprintf(why, sizeof why, "exited with status %d", WEXITSTATUS(status));
+            p->pid = 0;
+            /* one that dies within a second of starting is failing to start:
+             * do not spin, try again in half a second */
+            if (t0 - p->started_ns < 1000000000ull) {
+                logline("%s: %s within 1 s of starting; retrying in 0.5 s", p->name, why);
+                usleep(500000);
+            }
+            if (start(p) > 0) {
+                p->restarts++;
+                logline("%s: %s; restarted as pid %d in %llu us (restart %u)", p->name, why, p->pid,
+                        (unsigned long long)((tt_now_ns() - t0) / 1000), p->restarts);
+            } else {
+                sleep(1);
+            }
+        }
+    }
+}
