@@ -66,10 +66,11 @@
 - [x] 7.2 Denials shown on QNX: `docs/evidence/qnx-security.txt`.
 
 ## Phase 8: submission
-- [ ] 8.1 README: judging map, and evidence of QNX use (files and functions).
-- [ ] 8.2 Codelab (`docs/codelab.md`).
-- [ ] 8.3 Demo film under 3 minutes, from VNC recordings of the real QNX display.
-- [ ] 8.4 Devpost text.
+- [x] 8.1 README: judging map, and evidence of QNX use (files and functions).
+- [x] 8.1b Boot image (`host/make-image.sh`): the cockpit starts at boot; fault matrix re-run on it.
+- [x] 8.2 Codelab (`docs/codelab.md`).
+- [x] 8.3 Demo film (99 s), recorded from the QNX display with `ttgrab - 10` (VNC shows our windows black): `docs/film/telltale-demo.mp4`, built by `host/make-film.py`.
+- [x] 8.4 Devpost text (`docs/devpost.md`). Submitting it on Devpost is left to the owner.
 
 ## Tools
 - QNX SDP 8.0 at `~/qnx800/sdp`, used inside the `qnx` distrobox.

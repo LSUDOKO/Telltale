@@ -1,7 +1,7 @@
 #!/bin/sh
 # Inject each fault into the running cockpit and record what the warning
 # lights did. Run on the QNX target after start.sh. Output: plain text.
-B=/data/tt/bin
+B=${PREFIX:-/data/tt}/bin
 S=/dev/telltale/stats
 stat() { grep -E "^($1)=" $S | tr '\n' ' '; echo; }
 hdr() { echo; echo "== $1"; }
