@@ -25,7 +25,7 @@
 
 ## Phase 0: setup
 - [x] 0.1 Repo, Apache-2.0 licence, this plan, README stub.
-- [ ] 0.2 Host CI: GitHub Actions runs `make test`, plus a QNX syntax check against stubs.
+- [x] 0.2 Host CI: GitHub Actions runs `make test` and `make preview`.
 
 ## Phase 1: test the QNX features the pitch depends on, early (results in `docs/evidence/`)
 - [x] 1.1 Screen readback: `screen_read_display()` from a display-manager context reads the composed display back on the `screen-sw` virtual display. 200/200 frames matched; mean 44 µs, worst 104 µs per 240×120 read. Log: `docs/evidence/qnx-spike-readback.txt`.
@@ -34,11 +34,11 @@
 - [ ] 1.4 secpol tools on the guest (`secpolcompile`, `secpollaunch`).
 
 ## Phase 2: portable core (host-tested C, no QNX needed)
-- [ ] 2.1 `src/signals.c`: vehicle signal set, frame encode and decode, range checks, staleness.
-- [ ] 2.2 `src/telltale_logic.c`: warning-light state machine. Start-up bulb check, flashing at a fixed rate (turn signals, seatbelt), stale signal turns into a warning, fixed priority order.
-- [ ] 2.3 `src/raster.c`: software renderer. Icons as vector shapes and a 7-segment digit font, drawn into an RGBA buffer.
-- [ ] 2.4 `src/verify.c`: expected-pixel model per warning-light cell. CRC32 and tolerance compare against a readback.
-- [ ] 2.5 Unit tests for all four modules, run by `make test`.
+- [x] 2.1 `src/signals.c`: vehicle signal set, frame encode and decode, range checks, staleness.
+- [x] 2.2 `src/telltale_logic.c`: warning-light state machine. Start-up bulb check, flashing at a fixed rate (turn signals, seatbelt), stale signal turns into a warning, fixed priority order.
+- [x] 2.3 `src/raster.c`: software renderer. Icons as vector shapes and a 7-segment digit font, drawn into an RGBA buffer.
+- [x] 2.4 `src/strip.c` `tt_strip_check()`: per lamp, counts pixels in the lamp's own colour in its cell (seen lit, seen dark, or obscured), and counts pixels that differ from the expected image.
+- [x] 2.5 Unit tests for all four modules, run by `make test`.
 
 ## Phase 3: signal server `/dev/vehicle` (QNX resource manager)
 - [ ] 3.1 `resmgr_attach`, `write()` of signal frames, `read()` of the full state as text (`cat /dev/vehicle`).
