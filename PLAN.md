@@ -30,8 +30,8 @@
 ## Phase 1: test the QNX features the pitch depends on, early (results in `docs/evidence/`)
 - [x] 1.1 Screen readback: `screen_read_display()` from a display-manager context reads the composed display back on the `screen-sw` virtual display. 200/200 frames matched; mean 44 µs, worst 104 µs per 240×120 read. Log: `docs/evidence/qnx-spike-readback.txt`.
 - [x] 1.2 Restarts: neither HAM nor `slm` is in the QEMU image, so Telltale uses its own `supervisor` (Phase 6).
-- [ ] 1.3 CPU isolation: priorities, `SCHED_SPORADIC` and runmask (no APS in this SDP).
-- [ ] 1.4 secpol tools on the guest (`secpolcompile`, `secpollaunch`).
+- [x] 1.3 CPU isolation: fixed SCHED_FIFO priorities (no APS in this SDP); tested under a CPU hog in the fault matrix.
+- [x] 1.4 secpol tools on the guest: not present (only `libsecpol.so`), so Phase 7 uses permissions and `procmgr_ability`.
 
 ## Phase 2: portable core (host-tested C, no QNX needed)
 - [x] 2.1 `src/signals.c`: vehicle signal set, frame encode and decode, range checks, staleness.
@@ -62,8 +62,8 @@
 - [x] 6.3 Fault matrix on QNX: each fault × measured warning-light latency and recovery time, in `docs/evidence/fault-matrix.txt`.
 
 ## Phase 7: security policy
-- [ ] 7.1 secpol types per process. Infotainment cannot write to `/dev/vehicle` and cannot raise its priority.
-- [ ] 7.2 Show the denial on QNX.
+- [x] 7.1 Infotainment runs as uid 1000 with priority capped at 20 (`procmgr_ability`); `/dev/vehicle` is 0660 root:vehicle.
+- [x] 7.2 Denials shown on QNX: `docs/evidence/qnx-security.txt`.
 
 ## Phase 8: submission
 - [ ] 8.1 README: judging map, and evidence of QNX use (files and functions).

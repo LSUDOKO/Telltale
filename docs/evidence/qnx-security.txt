@@ -1,0 +1,37 @@
+Security policy on QNX 8.0 (x86_64 guest in QEMU), 2026-12-14.
+
+The guest image has libsecpol.so but none of the secpol tools, so a secpol
+boot policy was not built. The same two rules are enforced at run time with
+standard QNX mechanisms:
+
+1. Only root and group 77 ("vehicle") may write vehicle signals.
+   signald: iofunc_attr_init(..., S_IFCHR | 0660), attr.gid = 77.
+2. The infotainment runs untrusted: as uid 1000, with its scheduling
+   priority capped at 20 and setuid denied, locked
+   (procmgr_ability on its pid, PROCMGR_AID_PRIORITY subrange 1..20,
+   PROCMGR_AID_SETUID denied), applied by supervisor from programs.conf:
+       ivi  @1000:20 /data/tt/bin/ivi -p 10
+
+Before the policy, as uid 1000:
+  write brake=0 airbag=0: ALLOWED
+  raise to priority 61 (above telltaled): ALLOWED
+
+After (faultctl escalate 1000 20, the same sandbox code as the infotainment):
+  $ ls -l /dev/vehicle
+  crw-rw----  1 root 77 0,   1 2026-12-14 19:40 /dev/vehicle
+  faultctl: now uid 1000 gid 1000
+  open /dev/vehicle for writing: Permission denied (denied)
+  raise to priority 61 (above telltaled): Operation not permitted
+
+The running cockpit (pidin -f aenpU):
+  data/tt/bin/supervisor   50f     0
+  data/tt/bin/signald      60f     0   <- serving telltaled: QNX lends the
+  data/tt/bin/telltaled    60f     0      client's priority to the server
+  data/tt/bin/clusterd     30f     0
+  data/tt/bin/ivi          10f  1000
+  data/tt/bin/replay       40f     0
+With the infotainment sandboxed, faultctl overdraw: state=OK verified=95 failed=0.
+
+Known gap: supervisor applies the priority cap just after posix_spawn
+returns, so a program could raise its priority in its first instants. A
+secpol policy applied at spawn would close that gap.

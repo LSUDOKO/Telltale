@@ -6,6 +6,9 @@
  *   faultctl crash <name>        SIGSEGV to ivi, clusterd, telltaled, replay or signald
  *   faultctl freeze|thaw <name>  SIGSTOP / SIGCONT (e.g. freeze replay: the bus goes silent)
  *   faultctl hog <secs> [prio] [n] n busy threads (default: CPUs - 1) at prio (default 50)
+ *   faultctl escalate <uid> [maxprio]  apply the infotainment's sandbox, drop to uid (as the infotainment runs) and try
+ *                                what a compromised infotainment would: write
+ *                                /dev/vehicle and raise its priority to 61
  *   faultctl bench <n> [lamp]    toggle a lamp n times and time, from outside, each
  *                                write to /dev/vehicle until the lamp is seen
  *                                on the display (default lamp: battery, which replay does not repeat) */
@@ -148,9 +151,29 @@ int main(int argc, char **argv)
         for (long i = 0; i < ncpu && i < 64; i++) pthread_join(th[i], NULL);
         return 0;
     }
+    if (!strcmp(c, "escalate") && argc > 2) {
+        uid_t uid = (uid_t)atoi(argv[2]);
+        /* the same limits supervisor puts on the infotainment ("@uid:20") */
+        if (argc > 3 && tt_sandbox(getpid(), atoi(argv[3])) != 0) perror("procmgr_ability");
+        if (setgid((gid_t)uid) != 0 || setuid(uid) != 0) { perror("setuid"); return 1; }
+        printf("faultctl: now uid %d gid %d\n", (int)getuid(), (int)getgid());
+        int fd = open(TT_VEHICLE_PATH, O_WRONLY), denied = 0;
+        if (fd < 0) { printf("open %s for writing: %s (denied)\n", TT_VEHICLE_PATH, strerror(errno)); denied++; }
+        else {
+            ssize_t w = write(fd, "brake=0 airbag=0", 16);
+            printf("write brake=0 airbag=0: %s\n", w < 0 ? strerror(errno) : "ALLOWED");
+            if (w < 0) denied++;
+            close(fd);
+        }
+        struct sched_param sp = { .sched_priority = 61 };
+        int r = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
+        printf("raise to priority 61 (above telltaled): %s\n", r ? strerror(r) : "ALLOWED");
+        if (r) denied++;
+        return denied == 2 ? 0 : 1;
+    }
     if (!strcmp(c, "bench") && argc > 2)
         return bench(atoi(argv[2]), argc > 3 ? argv[3] : "battery");
 usage:
-    fprintf(stderr, "usage: faultctl overdraw|hang|normal | crash|freeze|thaw <name> | hog <secs> [prio] | bench <n> [lamp]\n");
+    fprintf(stderr, "usage: faultctl overdraw|hang|normal | crash|freeze|thaw <name> | hog <secs> [prio] [n] | escalate <uid> | bench <n> [lamp]\n");
     return 2;
 }
