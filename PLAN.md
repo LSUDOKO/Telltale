@@ -1,0 +1,76 @@
+# Telltale build plan
+
+**Goal:** a car cockpit on QNX 8.0 whose safety warning lights ("telltales": brake, ABS, airbag, oil, seatbelt and others) stay on screen and correct, even when the infotainment crashes, the CPU is saturated, or the instrument cluster hangs. Telltale checks the pixels that are actually on the display, measures signal-to-pixel time on QNX, and logs every number.
+
+**Category:** Automotive & Mobility, QNX Global Hackathon.
+
+**Rule:** every phase lands as one pull request: a branch on the LSUDOKO fork, opened against `ZINKUNO/Telltale`, and merged by ZINKUNO. A phase is done only when its check passes, and a QNX check counts only once its log is in `docs/evidence/`.
+
+**Legend:** `[x]` done and checked · `[~]` code written, waiting for a QNX run · `[ ]` not started.
+
+## Architecture
+
+```
+ replay / faultctl ──write──▶ /dev/vehicle (signald, resource manager)
+                                   │ pulse on change (MsgDeliverEvent)
+           ┌───────────────────────┼─────────────────────────┐
+           ▼                       ▼                         ▼
+  telltaled (prio 60, FIFO)  clusterd (prio 30)       ivi (prio 10, untrusted)
+  top Screen layer           middle layer: gauges     bottom layer: media/map
+  draws + reads back pixels  speed, rpm, gear         can crash, hang, hog CPU
+  /dev/telltale/stats
+           ▲
+  supervisor (prio 50): starts the three, restarts any that die, logs recovery time
+```
+
+## Phase 0: setup
+- [x] 0.1 Repo, Apache-2.0 licence, this plan, README stub.
+- [ ] 0.2 Host CI: GitHub Actions runs `make test`, plus a QNX syntax check against stubs.
+
+## Phase 1: test the QNX features the pitch depends on, early (results in `docs/evidence/`)
+- [ ] 1.1 Screen readback: draw on a top-layer window, then read the composed display back with `screen_read_display`, or the window with `screen_read_window`, on the virtual display (`screen-sw`). Record which one works.
+- [ ] 1.2 Restarts: `slm` or our own supervisor (no HAM in this SDP).
+- [ ] 1.3 CPU isolation: priorities, `SCHED_SPORADIC` and runmask (no APS in this SDP).
+- [ ] 1.4 secpol tools on the guest (`secpolcompile`, `secpollaunch`).
+
+## Phase 2: portable core (host-tested C, no QNX needed)
+- [ ] 2.1 `src/signals.c`: vehicle signal set, frame encode and decode, range checks, staleness.
+- [ ] 2.2 `src/telltale_logic.c`: warning-light state machine. Start-up bulb check, flashing at a fixed rate (turn signals, seatbelt), stale signal turns into a warning, fixed priority order.
+- [ ] 2.3 `src/raster.c`: software renderer. Icons as vector shapes and a 7-segment digit font, drawn into an RGBA buffer.
+- [ ] 2.4 `src/verify.c`: expected-pixel model per warning-light cell. CRC32 and tolerance compare against a readback.
+- [ ] 2.5 Unit tests for all four modules, run by `make test`.
+
+## Phase 3: signal server `/dev/vehicle` (QNX resource manager)
+- [ ] 3.1 `resmgr_attach`, `write()` of signal frames, `read()` of the full state as text (`cat /dev/vehicle`).
+- [ ] 3.2 Subscribers register an event with `devctl`, and get a pulse on every change (`MsgDeliverEvent`).
+- [ ] 3.3 Every frame stamped with `ClockCycles()` on arrival, for end-to-end timing.
+
+## Phase 4: `telltaled`, the safety warning lights
+- [ ] 4.1 Own Screen context, top z-order window over the bottom strip of the display.
+- [ ] 4.2 Redraw on pulse; post; read back the pixels; compare against the model.
+- [ ] 4.3 Mismatch: redraw and count. Persistent mismatch: switch to a safe minimal mode that hides every other window.
+- [ ] 4.4 `/dev/telltale/stats`: frames, verified frames, mismatches, and a latency histogram from signal arrival to verified pixel.
+- [ ] 4.5 SCHED_FIFO priority 60, memory locked (`mlockall`).
+
+## Phase 5: `clusterd` and `ivi`
+- [ ] 5.1 Cluster: speed with 7-segment digits, rpm bar, gear; middle layer.
+- [ ] 5.2 Infotainment: media and map placeholder, bottom layer. Fault modes: `crash`, `hang`, `hog` (busy loop), `overdraw` (tries to cover the warning lights).
+
+## Phase 6: supervisor and fault injection
+- [ ] 6.1 `supervisor`: start the processes, `waitpid`, restart on death, log recovery time.
+- [ ] 6.2 `faultctl`: inject each fault by name; `replay`: play a recorded drive CSV into `/dev/vehicle` in real time.
+- [ ] 6.3 Fault matrix on QNX: each fault × measured warning-light latency and recovery time, in `docs/evidence/fault-matrix.txt`.
+
+## Phase 7: security policy
+- [ ] 7.1 secpol types per process. Infotainment cannot write to `/dev/vehicle` and cannot raise its priority.
+- [ ] 7.2 Show the denial on QNX.
+
+## Phase 8: submission
+- [ ] 8.1 README: judging map, and evidence of QNX use (files and functions).
+- [ ] 8.2 Codelab (`docs/codelab.md`).
+- [ ] 8.3 Demo film under 3 minutes, from VNC recordings of the real QNX display.
+- [ ] 8.4 Devpost text.
+
+## Tools
+- QNX SDP 8.0 at `~/qnx800/sdp`, used inside the `qnx` distrobox.
+- Image: `host/make-image.sh`; boot: `host/run-qemu.sh`; display: VNC at localhost:5900.
