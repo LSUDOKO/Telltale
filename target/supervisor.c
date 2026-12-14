@@ -26,6 +26,7 @@ static struct prog {
     char *argv[MAXA + 1];
     pid_t pid;
     unsigned restarts;
+    int uid, maxprio;                /* "@uid:maxprio": run untrusted */
     uint64_t started_ns;
 } progs[MAXP];
 static int nprogs;
@@ -55,11 +56,24 @@ static pid_t start(struct prog *p)
     posix_spawn_file_actions_init(&fa);
     char out[64];
     snprintf(out, sizeof out, "/tmp/%s.log", p->name);
+    if (p->uid > 0) {                    /* the untrusted program must be able to write its log */
+        int lfd = open(out, O_WRONLY | O_CREAT | O_APPEND, 0644);
+        if (lfd >= 0) { fchown(lfd, (uid_t)p->uid, (gid_t)p->uid); close(lfd); }
+    }
     posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0);
     posix_spawn_file_actions_addopen(&fa, 1, out, O_WRONLY | O_CREAT | O_APPEND, 0644);
     posix_spawn_file_actions_adddup2(&fa, 1, 2);
-    int r = posix_spawn(&pid, p->argv[0], &fa, NULL, p->argv, environ);
+    posix_spawnattr_t at;
+    posix_spawnattr_init(&at);
+    if (p->uid > 0) {
+        posix_spawnattr_setcred(&at, (uid_t)p->uid, (gid_t)p->uid);
+        posix_spawnattr_setxflags(&at, POSIX_SPAWN_SETCRED);
+    }
+    int r = posix_spawn(&pid, p->argv[0], &fa, &at, p->argv, environ);
     posix_spawn_file_actions_destroy(&fa);
+    posix_spawnattr_destroy(&at);
+    if (r == 0 && p->uid > 0 && tt_sandbox(pid, p->maxprio) != 0)
+        logline("%s: could not limit priority: %s", p->name, strerror(errno));
     if (r != 0) {
         logline("%s: could not start %s: %s", p->name, p->argv[0], strerror(r));
         return -1;
@@ -82,6 +96,11 @@ static int load(const char *path)
         char *tok = strtok(s, " \t\n");
         snprintf(p->name, sizeof p->name, "%s", tok);
         int a = 0;
+        p->uid = p->maxprio = 0;
+        char *rest = strtok(NULL, " \t\n");
+        if (rest && rest[0] == '@') sscanf(rest + 1, "%d:%d", &p->uid, &p->maxprio);
+        else if (rest) p->argv[a++] = strdup(rest);
+        if (p->uid > 0 && p->maxprio <= 0) p->maxprio = TT_UNTRUSTED_MAXPRIO;
         while ((tok = strtok(NULL, " \t\n")) && a < MAXA)
             p->argv[a++] = strdup(tok);
         p->argv[a] = NULL;

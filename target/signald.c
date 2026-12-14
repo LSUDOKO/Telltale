@@ -136,7 +136,8 @@ int main(int argc, char **argv)
     ifuncs.read = io_read;
     ifuncs.devctl = io_devctl;
     ifuncs.close_ocb = io_close_ocb;
-    iofunc_attr_init(&attr, S_IFCHR | 0666, NULL, NULL);
+    iofunc_attr_init(&attr, S_IFCHR | 0660, NULL, NULL);   /* root and the vehicle group only */
+    attr.gid = TT_VEHICLE_GID;
     resmgr_attr_t rattr;
     memset(&rattr, 0, sizeof rattr);
     rattr.nparts_max = 1;
