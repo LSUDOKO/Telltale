@@ -1,0 +1,26 @@
+signald on QNX 8.0 (x86_64 guest in QEMU), 2026-12-14.
+
+# a write sets signals; a bad write is refused with EINVAL and logged
+$ echo "ignition=1 speed=42.5 brake=1" > /dev/vehicle      # rc=0
+$ echo "warp=9" > /dev/vehicle                             # rc=1
+signald: rejected write: unknown signal 'warp'
+
+$ ls -l /dev/vehicle
+crw-rw-rw-  1 root root ... /dev/vehicle
+
+$ cat /dev/vehicle
+ignition 1 ... ms ago
+speed 42.5 ... ms ago
+brake 1 ... ms ago
+...
+writes=1 rejects=1 subscribers=0
+
+# subscription: telltaled registers a pulse (MsgRegisterEvent, then
+# DCMD_TT_SUBSCRIBE) and is woken by MsgDeliverEvent on every change.
+# Measured by telltaled from signald's change time to verified pixels:
+latency_n=12
+latency_us_min=751
+latency_us_mean=1386
+latency_us_p50=1501
+latency_us_p99=2397
+latency_us_max=2397

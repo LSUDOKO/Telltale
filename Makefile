@@ -12,7 +12,7 @@ CORE    := src/signals.c src/telltale_logic.c src/raster.c src/strip.c src/cockp
 QCC     := qcc -Vgcc_ntox86_64
 QFLAGS  := -O2 -g -Wall -Wextra -std=gnu11 -D_QNX_SOURCE
 QOUT    := build/x86_64
-QBINS   := signald telltaled clusterd ivi supervisor faultctl replay
+QBINS   := $(basename $(notdir $(wildcard target/*.c)))
 
 .PHONY: test preview qnx clean
 test: build/test_core
