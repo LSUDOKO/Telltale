@@ -32,6 +32,9 @@
 #define PULSE_SIGNAL (_PULSE_CODE_MINAVAIL + 1)
 #define NLAT 4096
 
+/* "yes", "off" (-n) or "taken": another program held Screen's window-manager role at start */
+static const char *wm_role = "yes";
+
 static struct {
     pthread_mutex_t mu;
     const char *state;            /* OK, START, FAULT */
@@ -62,7 +65,7 @@ static size_t stats_text(char *o, size_t cap)
     size_t n = 0;
     int w;
 #define P(...) do { w = snprintf(o + n, cap - n, __VA_ARGS__); if (w > 0 && (size_t)w < cap - n) n += (size_t)w; } while (0)
-    P("state=%s\nuptime_s=%.1f\npriority=%d\n", st.state, (tt_now_ns() - st.start_ns) / 1e9, st.prio);
+    P("state=%s\nuptime_s=%.1f\npriority=%d\nwindow_manager=%s\n", st.state, (tt_now_ns() - st.start_ns) / 1e9, st.prio, wm_role);
     P("frames=%llu\nverified=%llu\nfailed=%llu\nredraws=%llu\ndemotions=%llu\nrecoveries=%llu\n",
       (unsigned long long)st.frames, (unsigned long long)st.verified, (unsigned long long)st.failed,
       (unsigned long long)st.redraws, (unsigned long long)st.demotions, (unsigned long long)st.recoveries);
@@ -148,7 +151,17 @@ static void screen_setup(void)
 {
     /* the window manager sees every window and owns their z-order; it is also
      * a display manager, which reading the display back needs */
-    CK(screen_create_context(&dm, enforce_on ? SCREEN_WINDOW_MANAGER_CONTEXT : SCREEN_DISPLAY_MANAGER_CONTEXT));
+    if (!enforce_on) wm_role = "off";
+    if (enforce_on && screen_create_context(&dm, SCREEN_WINDOW_MANAGER_CONTEXT) != 0) {
+        /* Screen allows one window manager. If another program took the role
+         * (say while we were being restarted), keep checking the pixels: a
+         * cover is still caught, it just cannot be pushed away. */
+        TT_LOG("telltaled: window-manager context: %s; checking only", strerror(errno));
+        enforce_on = 0;
+        wm_role = "taken";
+    }
+    if (!enforce_on)
+        CK(screen_create_context(&dm, SCREEN_DISPLAY_MANAGER_CONTEXT));
     screen_display_t ds[4];
     CK(screen_get_context_property_pv(dm, SCREEN_PROPERTY_DISPLAYS, (void **)ds));
     disp = ds[0];

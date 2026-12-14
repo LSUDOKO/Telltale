@@ -31,10 +31,10 @@ CAPTIONS = [
     (23, 31, "ATTACK: COVER", "The infotainment (uid 1000, untrusted) raises an advert over the lamps. telltaled is Screen's window manager: it never reaches the display."),
     (31, 38, "FAULT: HANG", "The infotainment hangs in a busy loop. Lamps keep updating: SCHED_FIFO 60 for telltaled, 10 for the infotainment."),
     (38, 42, "FAULT: CRASH", "The infotainment crashes. supervisor restarts it in 0.7 ms."),
-    (42, 51, "FAULT: CPU HOG", "A CPU hog runs at priority 50, above the cluster. The right turn signal is still drawn and verified."),
+    (42, 51, "FAULT: CPU HOG", "A CPU hog runs at priority 50 on one of the two CPUs, above the cluster. The right turn signal is still drawn and verified."),
     (51, 57, "FAULT: BUS SILENT", "The vehicle bus goes quiet. After 500 ms, stale safety signals light brake, ABS, airbag and oil: fail safe."),
     (57, 61, "FAULT: CHECKER CRASH", "telltaled itself crashes. Restarted in 0.6 ms, start-up check, verified again."),
-    (61, 66, "RECOVERED", "The bus is back. 1,085 frames verified so far in this run, 0 failed."),
+    (61, 66, "RECOVERED", "The bus is back. Before the checker crashed: 1,085 frames verified, 0 failed."),
     (66, 69, "WITHOUT THE WINDOW MANAGER", "Same attack, with telltaled only checking (telltaled -n)."),
     (69, 78, "DETECTED", "The advert covers the lamps. The readback catches it: 122,880 pixels differ, state FAULT, every lamp reported."),
     (78, 84, "VERIFIED AGAIN", "Advert gone, lamps verified again. Detection alone left them hidden for 9 s: that is why telltaled owns the window layout."),
@@ -43,7 +43,7 @@ CAPTIONS = [
 TITLE = ("Telltale", "Warning lights that survive the infotainment.", "QNX 8.0 cockpit, recorded from the QNX display")
 END = [
     "Telltale on QNX 8.0",
-    "signal to verified pixel: 1.4 ms mean, 2.4 ms p99",
+    "signal to verified pixel: mean 1.4-1.7 ms, p99 2.4-14 ms",
     "cover attempts blocked: 58/58 frames verified",
     "crash restarts: 0.5 to 1.4 ms",
     "infotainment: uid 1000, priority capped at 20, no /dev/vehicle",

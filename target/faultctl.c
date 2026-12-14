@@ -9,6 +9,8 @@
  *   faultctl escalate <uid> [maxprio]  apply the infotainment's sandbox, drop to uid (as the infotainment runs) and try
  *                                what a compromised infotainment would: write
  *                                /dev/vehicle and raise its priority to 61
+ *   faultctl grabwm <uid> <secs> as uid, hold Screen's window-manager role
+ *                                (an infotainment taking it while telltaled restarts)
  *   faultctl bench <n> [lamp]    toggle a lamp n times and time, from outside, each
  *                                write to /dev/vehicle until the lamp is seen
  *                                on the display (default lamp: battery, which replay does not repeat) */
@@ -18,6 +20,7 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <screen/screen.h>
 #include "tt_qnx.h"
 #include "../src/telltale_logic.h"
 
@@ -169,11 +172,32 @@ int main(int argc, char **argv)
         int r = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
         printf("raise to priority 61 (above telltaled): %s\n", r ? strerror(r) : "ALLOWED");
         if (r) denied++;
-        return denied == 2 ? 0 : 1;
+        /* take the layout from telltaled: become Screen's window manager */
+        screen_context_t ctx = NULL;
+        int c = screen_create_context(&ctx, SCREEN_WINDOW_MANAGER_CONTEXT);
+        int e = errno;
+        printf("open a Screen window-manager context: %s\n", c ? strerror(e) : "ALLOWED");
+        if (c) denied++;
+        else screen_destroy_context(ctx);
+        return denied == 3 ? 0 : 1;
+    }
+    if (!strcmp(c, "grabwm") && argc > 3) {
+        uid_t uid = (uid_t)atoi(argv[2]);
+        if (setgid((gid_t)uid) != 0 || setuid(uid) != 0) { perror("setuid"); return 1; }
+        screen_context_t ctx;
+        if (screen_create_context(&ctx, SCREEN_WINDOW_MANAGER_CONTEXT) != 0) {
+            printf("faultctl: window-manager context as uid %d: %s\n", (int)uid, strerror(errno));
+            return 1;
+        }
+        printf("faultctl: holding Screen's window-manager role as uid %d for %s s\n", (int)uid, argv[3]);
+        fflush(stdout);
+        sleep((unsigned)atoi(argv[3]));
+        screen_destroy_context(ctx);
+        return 0;
     }
     if (!strcmp(c, "bench") && argc > 2)
         return bench(atoi(argv[2]), argc > 3 ? argv[3] : "battery");
 usage:
-    fprintf(stderr, "usage: faultctl overdraw|hang|normal | crash|freeze|thaw <name> | hog <secs> [prio] [n] | escalate <uid> | bench <n> [lamp]\n");
+    fprintf(stderr, "usage: faultctl overdraw|hang|normal | crash|freeze|thaw <name> | hog <secs> [prio] [n] | escalate <uid> [maxprio] | grabwm <uid> <secs> | bench <n> [lamp]\n");
     return 2;
 }

@@ -18,7 +18,7 @@ Telltale is a QNX 8.0 cockpit:
 - an untrusted infotainment;
 - `telltaled`, the safety warning lights.
 
-Every frame, and within about 2 ms of every signal change, `telltaled` reads the composed display back from QNX Screen and compares each warning lamp with what the vehicle signals command. It is also Screen's window manager, so the infotainment cannot cover the lamps. And it reports how long each lamp took to appear.
+Every frame, and within about 2 ms of a signal change on average, `telltaled` reads the composed display back from QNX Screen and compares each warning lamp with what the vehicle signals command. It is also Screen's window manager, so the infotainment cannot cover the lamps. And it reports how long each lamp took to appear.
 
 We attacked it on QNX, and kept the numbers:
 
@@ -26,7 +26,8 @@ We attacked it on QNX, and kept the numbers:
 |---|---|
 | The infotainment raises an advert over the lamps | 58/58 frames verified; the advert never reaches the screen |
 | The same advert with the window manager off | caught by the readback: 122,880 pixels differ, every hidden lamp named |
-| The infotainment hangs, or a CPU hog runs above the cluster | every frame verified, p99 20–35 ms from signal write to seen |
+| The infotainment hangs, or a CPU hog runs above the cluster (on 1 of 2 vCPUs) | every frame verified, p99 15–35 ms from signal write to seen |
+| The infotainment tries to become Screen's window manager | `Resource busy`; if it wins the ~1 ms restart gap, the checker reports FAULT on the first frame |
 | The infotainment, cluster or checker crashes | restarted in 0.5–1.4 ms |
 | The vehicle bus goes silent | brake, ABS, airbag and oil light up after 500 ms |
 | The infotainment tries to forge `brake=0` or raise its priority | `Permission denied`, `Operation not permitted` |
