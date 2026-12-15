@@ -35,7 +35,7 @@ CAPTIONS = [
     (23, 31, "ATTACK: COVER", "The infotainment (uid 1000, untrusted) raises an advert over the lamps. telltaled is Screen's window manager: it never reaches the display. 148 of 148 frames verified."),
     (31, 38, "FAULT: HANG", "The infotainment hangs in a busy loop. Lamps keep updating: SCHED_FIFO 60 for telltaled, 10 for the infotainment."),
     (38, 42, "FAULT: CRASH", "The infotainment crashes. supervisor restarts it in 2.4 ms."),
-    (42, 51, "FAULT: CPU HOG", "A CPU hog runs at priority 50 on one of the two CPUs, above the cluster. The right turn signal is still drawn and verified."),
+    (42, 51, "FAULT: CPU HOG", "A CPU hog runs at priority 50 on one of the two CPUs, above the cluster. The right turn signal still blinks: 172 frames verified, 0 failed."),
     (51, 57, "FAULT: BUS SILENT", "The vehicle bus goes quiet. After 500 ms, stale safety signals light brake, ABS, airbag and oil, each marked stale: fail safe."),
     (57, 61, "FAULT: CHECKER CRASH", "telltaled itself crashes. Restarted in 2.0 ms, start-up check, verified again."),
     (61, 66, "RECOVERED", "The bus is back. Before the checker crashed: 1,042 frames verified, none failed."),
@@ -51,7 +51,7 @@ END = [
     "crash restarts: 2.0 to 2.4 ms",
     "without the window manager: caught, every lamp named",
     "infotainment: uid 1000, priority capped at 20, no /dev/vehicle",
-    "github.com/ZINKUNO/Telltale",
+    "github.com/LSUDOKO/Telltale",
 ]
 
 

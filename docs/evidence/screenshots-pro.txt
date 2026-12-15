@@ -11,3 +11,8 @@ ivi-crash: state=OK verified=504 failed=0 demotions=0 lamps_commanded=0x480 lamp
 overdraw: state=OK verified=592 failed=0 demotions=0 lamps_commanded=0x480 lamps_seen=0x480 latency_us_p99=27148 
 hog: state=OK verified=683 failed=0 demotions=0 lamps_commanded=0x089 lamps_seen=0x089 latency_us_p99=33509 
 end: state=OK verified=789 failed=0 demotions=0 lamps_commanded=0x001 lamps_seen=0x001 latency_us_p99=48356 
+
+qnx-overdraw-no-wm.png: separate run on the same boot. supervisor stopped, telltaled restarted
+with -n (checking only, not the window manager), faultctl overdraw, capture after 3 s.
+Stats at capture: state=FAULT diff_px=122880
+After faultctl normal and a restart of the stack with start.sh: state=OK
