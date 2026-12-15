@@ -175,6 +175,7 @@ static void verify_pill(const struct tt_buf *b, const struct tt_cluster_view *v)
         if (!strcmp(v->state, "OK")) { c = TT_VERIFIED; lab = "LAMPS VERIFIED ON GLASS"; }
         else if (!strncmp(v->state, "START", 5)) { c = 0xffffb000u; lab = "START-UP LAMP CHECK"; }
         else if (!strcmp(v->state, "FAULT")) { c = 0xffff3b30u; lab = "LAMP FAULT DETECTED"; }
+        else if (!strcmp(v->state, "STALLED")) { c = 0xffff3b30u; lab = "LAMP CHECK STALLED"; }
         else lab = v->state;
     }
     int lw = tt_text_width(TT_F_CAP11, TR(110), lab), dw = det[0] ? tt_text_width(TT_F_MONO12, 0, det) : 0;
