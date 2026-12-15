@@ -73,6 +73,12 @@
 - [x] 8.5 Window-manager takeover tested on QNX (`docs/evidence/qnx-window-manager.txt`); telltaled falls back to checking only.
 - [x] 8.4 Devpost text (`docs/devpost.md`). Submitting it on Devpost is left to the owner.
 
+## Phase 9: brand and UI redesign (submission polish)
+- [x] 9.1 Brand system: logo mark (eye + lamp pupil), wordmark, favicon, palette tokens, `docs/brand/BRAND.md`, brand board (`docs/brand/brand-board.png`).
+- [x] 9.2 Liquid-Glass renderer: gradient canvas, glass panels/wells, lit lamp rings, printed lamp labels, stale dot, cluster header + verification pill, glass IVI cards (`src/raster.c`, `src/strip.c`, `src/cockpit.c`). Logic and checker untouched; `make test` still 127/127.
+- [x] 9.3 Re-verified on QNX 8.0: image rebuilt, full fault matrix re-run (`docs/evidence/fault-matrix-redesign.txt`), demo film re-recorded from the real display (`docs/evidence/demo-redesign.txt`).
+- [x] 9.4 README rewritten: architecture + sequence diagrams, QNX API map, security model, screen-by-screen guide, judging map, roadmap.
+
 ## Tools
 - QNX SDP 8.0 at `~/qnx800/sdp`, used inside the `qnx` distrobox.
 - Image: `host/make-image.sh`; boot: `host/run-qemu.sh`; display: VNC at localhost:5900.

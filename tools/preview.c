@@ -49,8 +49,8 @@ static void scene(const char *dir, const char *name, uint32_t mask, enum tt_ivi_
     blit(&F, &S, L.strip_x, L.strip_y);
     if (m == IVI_OVERDRAW) {                 /* the bad app on top of everything */
         struct tt_buf T = { full, W, H / 8, W };
-        tt_rect(&T, 0, 0, W, H / 8, 0xff3a1d5c);
-        tt_text(&T, 24, H / 16 - 14, 4, "SPECIAL OFFER! TAP HERE", 0xffffffff);
+        tt_vgrad(&T, 0, 0, W, H / 8, 0xffd81159u, 0xff8f0f3fu);
+        tt_text_c(&T, W / 2, H / 16 - 14, 4, "SPECIAL OFFER! TAP HERE", 0xffffffffu);
     }
     save(&F, dir, name);
 }

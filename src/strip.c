@@ -22,7 +22,7 @@ void tt_strip_cell(int lamp, int W, int H, struct tt_cell *c)
 static void icon(const struct tt_buf *b, int lamp, const struct tt_cell *c, uint32_t k)
 {
     int s = c->w, cx = c->x + s / 2, cy = c->y + s / 2;
-    int t = s / 14 > 2 ? s / 14 : 2;
+    int t = s / 12 > 3 ? s / 12 : 3;
     int sc = s / 28 > 1 ? s / 28 : 1;
     switch (lamp) {
     case TT_BRAKE:
@@ -88,14 +88,48 @@ static void icon(const struct tt_buf *b, int lamp, const struct tt_cell *c, uint
     }
 }
 
+/* printed name under every lamp: a warning must never be colour alone */
+static const char *const lamp_label[TT_LAMP_COUNT] = {
+    "BRAKE", "ABS", "AIRBAG", "OIL", "BATTERY", "COOLANT",
+    "SEATBELT", "ENGINE", "LEFT", "RIGHT", "HIGHBEAM",
+};
+
 void tt_strip_render(const struct tt_buf *b, const struct tt_lamps *lamps)
 {
-    tt_fill(b, TT_STRIP_BG);
+    /* Liquid-Glass strip: deep gradient canvas, a frosted well per lamp,
+     * the lamp's own colour as a lit ring when on. Fully opaque and
+     * deterministic, so the read-back check compares it pixel for pixel. */
+    tt_vgrad(b, 0, 0, b->w, b->h, 0xff0a1220u, 0xff04070cu);
+    tt_rect(b, 0, b->h - 1, b->w, 1, TT_BR_EDGE);
     for (int i = 0; i < TT_LAMP_COUNT; i++) {
-        if (!lamps->lit[i]) continue;
         struct tt_cell c;
         tt_strip_cell(i, b->w, b->h, &c);
-        icon(b, i, &c, tt_color_rgba(tt_lamp_info(i)->color));
+        int r = c.w / 5;
+        uint32_t col = tt_color_rgba(tt_lamp_info(i)->color);
+        tt_glass_panel(b, c.x + 2, c.y + 2, c.w - 4, c.h - 4, r,
+                       0xff121e33u, 0xff0a1322u, 0xff21334eu);
+        if (lamps->lit[i]) {
+            /* exact-colour ring: part of the lit image the check counts */
+            tt_rrect(b, c.x + 5, c.y + 5, c.w - 10, c.h - 10, r > 2 ? r - 2 : 1, col);
+            tt_glass_panel(b, c.x + 8, c.y + 8, c.w - 16, c.h - 16, r > 5 ? r - 5 : 1,
+                           0xff0d1830u, 0xff081020u, 0xff0d1830u);
+            struct tt_cell ic = c;
+            if (c.w >= 76) {         /* icon shrinks up, label gets the foot of the well */
+                ic.x += 10; ic.y += 2; ic.w -= 20; ic.h -= 24;
+            }
+            icon(b, i, &ic, col);
+            if (lamps->stale[i]) {
+                /* signal went silent: amber dot in the well corner */
+                int dr = c.w / 16 > 2 ? c.w / 16 : 2;
+                tt_disc(b, c.x + c.w - 6 - dr, c.y + 6 + dr, dr, TT_BR_WARN);
+            }
+        }
+        if (c.w >= 76) {
+            const char *s = lamp_label[i];
+            if (tt_text_width(1, s) <= c.w - 10)
+                tt_text_c(b, c.x + c.w / 2, c.y + c.h - 16, 1, s,
+                          lamps->lit[i] ? col : 0xff54657eu);
+        }
     }
 }
 
