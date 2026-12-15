@@ -1,0 +1,34 @@
+Demo film run (target/etc/demo.sh on the new UI, recorded with ttgrab - 10), QNX 8.0 in QEMU/KVM.
+/tmp/demo.log from the guest; host/make-film.py captions use these figures.
+
+t=23 before-overdraw: state=OK verified=408 failed=0 lamps_seen=0x019 latency_us_p99=38711 
+t=31 overdraw: state=OK verified=556 failed=0 lamps_seen=0x019 latency_us_p99=38711 
+t=38 hang: state=OK verified=689 failed=0 lamps_seen=0x019 latency_us_p99=38711 
+t=42 crash-ivi: state=OK verified=764 failed=0 lamps_seen=0x019 latency_us_p99=38711 
+t=51 hog: state=OK verified=936 failed=0 lamps_seen=0x019 latency_us_p99=38711 
+t=57 bus-silent: state=OK verified=1042 failed=0 lamps_seen=0x01f latency_us_p99=38711 
+t=61 telltaled-restarted: state=OK verified=68 failed=0 lamps_seen=0x21f 
+t=69 no-wm: state=OK verified=51 failed=0 lamps_seen=0x000 latency_us_p99=9115 
+t=78 no-wm-overdraw: state=FAULT verified=53 failed=1687 lamps_seen=0x000 latency_us_p99=9115 
+t=79 end: state=OK verified=75 failed=1709 lamps_seen=0x402 latency_us_p99=1071042 
+12:30:25.303 signald: started, pid 344087
+12:30:25.546 telltaled: started, pid 372738
+12:30:25.785 clusterd: started, pid 372761
+12:30:26.015 ivi: started, pid 421915
+12:30:26.433 replay: started, pid 466970
+12:32:59.281 signald: started, pid 868374
+12:32:59.506 telltaled: started, pid 868377
+12:32:59.719 clusterd: started, pid 868378
+12:32:59.940 ivi: started, pid 868379
+12:33:00.152 replay: started, pid 868382
+12:33:25.428 ivi: killed by signal 11; restarted as pid 2383904 in 4043 us (restart 1)
+12:36:00.741 signald: started, pid 4481026
+12:36:00.947 telltaled: started, pid 4505626
+12:36:01.151 clusterd: started, pid 4522013
+12:36:01.357 ivi: started, pid 4542495
+12:36:01.561 replay: started, pid 4571166
+12:36:39.267 ivi: killed by signal 11; restarted as pid 9596962 in 2400 us (restart 1)
+12:36:56.676 telltaled: killed by signal 11; restarted as pid 11571232 in 1978 us (restart 1)
+telltaled: check failed: brake abs airbag oil battery coolant seatbelt engine turn_l turn_r highbeam (122880 px differ)
+telltaled: check failed: brake abs airbag oil battery coolant seatbelt engine turn_l turn_r highbeam (122880 px differ)
+telltaled: warning lights verified again after 9168370 us
