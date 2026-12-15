@@ -27,7 +27,6 @@ static void read_status(struct tt_cluster_view *v)
     if ((l = strstr(buf, "state="))) sscanf(l, "state=%23[^\n]", v->state);
     if ((l = strstr(buf, "verified="))) sscanf(l, "verified=%llu", &v->verified);
     if ((l = strstr(buf, "frames="))) sscanf(l, "frames=%llu", &v->frames);
-    if ((l = strstr(buf, "demotions="))) sscanf(l, "demotions=%llu", &v->blocked);
     if ((l = strstr(buf, "latency_us_p99="))) sscanf(l, "latency_us_p99=%u", &v->p99_us);
     v->stats = 1;
 }

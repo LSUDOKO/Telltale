@@ -39,7 +39,7 @@ static void scene(const char *dir, const char *name, uint32_t mask, enum tt_ivi_
     struct tt_buf F = { full, W, H, W };
     struct tt_buf C = { clus, L.clus_w, L.clus_h, L.clus_w };
     struct tt_buf S = { strip, L.strip_w, L.strip_h, L.strip_w };
-    tt_ivi_render(&F, frame, m == IVI_OVERDRAW ? IVI_NORMAL : m, "");
+    tt_ivi_render(&F, frame, m == IVI_OVERDRAW ? IVI_NORMAL : m, m == IVI_OVERDRAW ? "FAULT INJECTED \xc2\xb7 DRAWING OVER THE LAMPS" : "");
     struct tt_cluster_view v;
     memset(&v, 0, sizeof v);
     v.speed = speed; v.rpm = speed * 31; v.gear = speed > 0 ? 4 : 0; v.ignition = state != 0;

@@ -455,5 +455,7 @@ void tt_logo_mark(const struct tt_buf *b, int x, int y, int s)
     tt_aa_begin();
     tt_aa_polyline(tick, 3, sw);
     tt_aa_arc(cx, cy, 17 * k, sw, 95, 45, 1);
+    if (s >= 40)                               /* the lamp's ray, in the ring's gap */
+        tt_aa_capsule(x + 39.52f * k, y + 12.33f * k, x + 40.89f * k, y + 8.57f * k, sw);
     tt_aa_fill(b, TT_VERIFIED);
 }

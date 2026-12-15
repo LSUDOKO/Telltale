@@ -170,8 +170,8 @@ static void verify_pill(const struct tt_buf *b, const struct tt_cluster_view *v)
         char a[32], f[32];
         group(v->verified, a, sizeof a);
         group(v->frames, f, sizeof f);
-        snprintf(det, sizeof det, "%s/%s frames \xc2\xb7 p99 %u.%u ms \xc2\xb7 %llu blocked",
-                 a, f, v->p99_us / 1000, (v->p99_us % 1000) / 100, v->blocked);
+        snprintf(det, sizeof det, "%s/%s frames \xc2\xb7 p99 %u.%u ms",
+                 a, f, v->p99_us / 1000, (v->p99_us % 1000) / 100);
         if (!strcmp(v->state, "OK")) { c = TT_VERIFIED; lab = "LAMPS VERIFIED ON GLASS"; }
         else if (!strncmp(v->state, "START", 5)) { c = 0xffffb000u; lab = "START-UP LAMP CHECK"; }
         else if (!strcmp(v->state, "FAULT")) { c = 0xffff3b30u; lab = "LAMP FAULT DETECTED"; }
@@ -466,9 +466,11 @@ void tt_ivi_render(const struct tt_buf *b, unsigned frame, enum tt_ivi_mode mode
             nxt == NR - 1 ? "Charge Hub, on the right" : street[nxt], TT_MUTED);
 
     if (note && *note) {                                 /* the fault this app is running */
-        int w = tt_text_width(TT_F_CAP11, TR(100), note) + 28, nx = NAV_X + nw - 16 - w;
-        tt_rrect_fill(b, nx, my + 16, w, 26, 13, 0xff3a1416u);
-        tt_text(b, TT_F_CAP11, nx + 14, my + 33, TT_LEFT, TR(100), note, 0xffff8a80u);
+        int w = tt_text_width(TT_F_CAP11, TR(100), note) + 40, nx = NAV_X + 16, ny = my + mh - 51;
+        tt_rrect_fill(b, nx, ny, w, 30, 15, 0xff3a1416u);
+        tt_aa_begin(); tt_aa_rrect_ring(nx, ny, w, 30, 15, 1); tt_aa_fill(b, 0xff6b2226u);
+        tt_disc_fill(b, nx + 15, ny + 15, 3.5f, 0xffff8a80u);
+        tt_text(b, TT_F_CAP11, nx + 26, ny + 19, TT_LEFT, TR(100), note, 0xffff8a80u);
     }
 
     /* track progress */

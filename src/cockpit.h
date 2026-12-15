@@ -20,7 +20,7 @@ struct tt_cluster_view {
     unsigned frame;
     int stats;                /* 0: no checker running; 1: fields below valid */
     char state[24];           /* OK, START-UP CHECK, FAULT */
-    unsigned long long verified, frames, blocked;
+    unsigned long long verified, frames;   /* frames on glass that matched / checked */
     unsigned p99_us;
 };
 void tt_cluster_render(const struct tt_buf *b, const struct tt_cluster_view *v);
