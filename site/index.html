@@ -223,16 +223,16 @@
         <video controls preload="none" playsinline poster="img/film-still.png" width="1920" height="1080">
           <source src="video/telltale-demo.mp4" type="video/mp4">
         </video>
-        <figcaption><b>Demo film, 113 s.</b> A cover attack, an infotainment hang then crash, a CPU hog, a silent bus, a crash of the checker itself, and the cover attack again with detection only.</figcaption>
+        <figcaption><b>Demo film, 105 s.</b> A cover attack, an infotainment hang then crash, a CPU hog, a silent bus, a crash of the checker itself, and the cover attack again with detection only.</figcaption>
       </figure>
       <div class="proof-side">
       <figure class="p-a reveal">
-        <img src="img/shot-overdraw.png" alt="QNX cockpit while the infotainment shows MISBEHAVING: COVERING TOP. The warning strip is intact with the red brake lamp lit." width="1280" height="768" loading="lazy">
-        <figcaption><b>Cover attack, blocked.</b> The infotainment tries to cover the strip. The brake lamp stays on the glass.</figcaption>
+        <img src="img/shot-overdraw.png" alt="QNX cockpit during a cover attack: a red badge reads FAULT INJECTED, DRAWING OVER THE LAMPS, yet the warning strip shows the engine and high-beam lamps and the pill reads LAMPS VERIFIED ON GLASS, 596 of 596 frames." width="1280" height="768" loading="lazy">
+        <figcaption><b>Cover attack, blocked.</b> The infotainment tries to draw over the strip. Every lamp stays on the glass, 596 of 596 frames verified.</figcaption>
       </figure>
       <figure class="p-b reveal">
-        <img src="img/shot-driving.png" alt="QNX cockpit while driving: warning strip on top with ENGINE lit, cluster at 53 km/h in gear 3, navigation and media below." width="1280" height="768" loading="lazy">
-        <figcaption><b>Driving.</b> ENGINE lit. The pill counts verified frames and the p99.</figcaption>
+        <img src="img/shot-crash.png" alt="QNX cockpit just after the infotainment crashed: the lower half is black, but the warning strip and cluster are intact and the pill reads LAMPS VERIFIED ON GLASS, 507 of 507 frames." width="1280" height="768" loading="lazy">
+        <figcaption><b>Infotainment crashed.</b> The lower half is gone, the warning lamps are not: 507 of 507 frames verified while the supervisor restarts it.</figcaption>
       </figure>
       </div>
     </div>
