@@ -1,34 +1,65 @@
-Demo film run (target/etc/demo.sh on the new UI, recorded with ttgrab - 10), QNX 8.0 in QEMU/KVM.
-/tmp/demo.log from the guest; host/make-film.py captions use these figures.
+Demo film run (target/etc/demo.sh on the new UI, rebased image), recorded with ttgrab - 10, QNX 8.0 in QEMU/KVM.
+/tmp/demo.log from the guest. The supervisor lines before 13:10:43 are from the earlier fault-matrix,
+window-manager and screenshot runs on the same boot (demo.sh appends supervisor.log).
+host/make-film.py captions use the figures from the t= lines and the lines from 13:10:43 on.
 
-t=23 before-overdraw: state=OK verified=408 failed=0 lamps_seen=0x019 latency_us_p99=38711 
-t=31 overdraw: state=OK verified=556 failed=0 lamps_seen=0x019 latency_us_p99=38711 
-t=38 hang: state=OK verified=689 failed=0 lamps_seen=0x019 latency_us_p99=38711 
-t=42 crash-ivi: state=OK verified=764 failed=0 lamps_seen=0x019 latency_us_p99=38711 
-t=51 hog: state=OK verified=936 failed=0 lamps_seen=0x019 latency_us_p99=38711 
-t=57 bus-silent: state=OK verified=1042 failed=0 lamps_seen=0x01f latency_us_p99=38711 
-t=61 telltaled-restarted: state=OK verified=68 failed=0 lamps_seen=0x21f 
-t=69 no-wm: state=OK verified=51 failed=0 lamps_seen=0x000 latency_us_p99=9115 
-t=78 no-wm-overdraw: state=FAULT verified=53 failed=1687 lamps_seen=0x000 latency_us_p99=9115 
-t=79 end: state=OK verified=75 failed=1709 lamps_seen=0x402 latency_us_p99=1071042 
-12:30:25.303 signald: started, pid 344087
-12:30:25.546 telltaled: started, pid 372738
-12:30:25.785 clusterd: started, pid 372761
-12:30:26.015 ivi: started, pid 421915
-12:30:26.433 replay: started, pid 466970
-12:32:59.281 signald: started, pid 868374
-12:32:59.506 telltaled: started, pid 868377
-12:32:59.719 clusterd: started, pid 868378
-12:32:59.940 ivi: started, pid 868379
-12:33:00.152 replay: started, pid 868382
-12:33:25.428 ivi: killed by signal 11; restarted as pid 2383904 in 4043 us (restart 1)
-12:36:00.741 signald: started, pid 4481026
-12:36:00.947 telltaled: started, pid 4505626
-12:36:01.151 clusterd: started, pid 4522013
-12:36:01.357 ivi: started, pid 4542495
-12:36:01.561 replay: started, pid 4571166
-12:36:39.267 ivi: killed by signal 11; restarted as pid 9596962 in 2400 us (restart 1)
-12:36:56.676 telltaled: killed by signal 11; restarted as pid 11571232 in 1978 us (restart 1)
+t=23 before-overdraw: state=OK verified=389 failed=0 lamps_seen=0x019 latency_us_p99=185303 
+t=31 overdraw: state=OK verified=535 failed=0 lamps_seen=0x019 latency_us_p99=185303 
+t=38 hang: state=OK verified=621 failed=0 lamps_seen=0x019 latency_us_p99=185303 
+t=42 crash-ivi: state=OK verified=694 failed=0 lamps_seen=0x019 latency_us_p99=185303 
+t=51 hog: state=OK verified=847 failed=0 lamps_seen=0x219 latency_us_p99=185303 
+t=57 bus-silent: state=OK verified=948 failed=0 lamps_seen=0x21f latency_us_p99=185303 
+t=61 telltaled-restarted: state=START-UP CHECK verified=32 failed=0 lamps_seen=0x7ff 
+t=69 no-wm: state=START-UP CHECK verified=39 failed=0 lamps_seen=0x7ff latency_us_p99=19779 
+t=79 no-wm-overdraw: state=FAULT verified=44 failed=931 lamps_seen=0x000 latency_us_p99=19779 
+t=81 end: state=OK verified=68 failed=1000 lamps_seen=0x402 latency_us_p99=2408338 
+12:57:12.214 signald: started, pid 450581
+12:57:12.502 telltaled: started, pid 454684
+12:57:12.741 clusterd: started, pid 483330
+12:57:12.947 ivi: started, pid 483346
+12:57:13.301 replay: started, pid 487448
+12:59:53.265 ivi: killed by signal 11; restarted as pid 1134624 in 1457 us (restart 1)
+13:00:07.927 ivi: killed by signal 11; restarted as pid 1232930 in 1689 us (restart 2)
+13:00:08.919 clusterd: killed by signal 11; restarted as pid 1273858 in 15461 us (restart 1)
+13:00:12.923 telltaled: killed by signal 11; restarted as pid 1363998 in 1952 us (restart 1)
+13:00:37.002 signald: started, pid 1802242
+13:00:37.220 telltaled: started, pid 1802264
+13:00:37.443 clusterd: started, pid 1802268
+13:00:37.646 ivi: started, pid 1802269
+13:00:37.874 replay: started, pid 1806366
+13:00:59.902 signald: started, pid 2076693
+13:01:00.127 telltaled: started, pid 2076696
+13:01:00.395 clusterd: started, pid 2076700
+13:01:00.597 ivi: started, pid 2076701
+13:01:00.800 replay: started, pid 2080798
+13:03:59.273 signald: started, pid 2408469
+13:03:59.476 telltaled: started, pid 2408475
+13:03:59.679 clusterd: started, pid 2408476
+13:03:59.881 ivi: started, pid 2408477
+13:04:00.086 replay: started, pid 2412574
+13:04:21.476 signald: started, pid 2682904
+13:04:21.680 telltaled: started, pid 2682907
+13:04:21.889 clusterd: started, pid 2682908
+13:04:22.092 ivi: started, pid 2682909
+13:04:22.296 replay: started, pid 2687006
+13:05:25.409 signald: started, pid 2842648
+13:05:25.612 telltaled: started, pid 2842651
+13:05:25.815 clusterd: started, pid 2842652
+13:05:26.016 ivi: started, pid 2842653
+13:05:26.219 replay: started, pid 2846750
+13:05:51.265 ivi: killed by signal 11; restarted as pid 4444192 in 4164 us (restart 1)
+13:10:43.973 signald: started, pid 6983705
+13:10:44.181 telltaled: started, pid 6983706
+13:10:44.450 clusterd: started, pid 6983707
+13:10:44.653 ivi: started, pid 6983708
+13:10:44.887 replay: started, pid 6987805
+13:10:53.105 signald: started, pid 7278594
+13:10:53.370 telltaled: started, pid 7307291
+13:10:53.574 clusterd: started, pid 7340060
+13:10:53.776 ivi: started, pid 7356445
+13:10:54.002 replay: started, pid 7372831
+13:11:34.385 ivi: killed by signal 11; restarted as pid 10702882 in 4739 us (restart 1)
+13:11:50.477 telltaled: killed by signal 11; restarted as pid 11903003 in 3736 us (restart 1)
 telltaled: check failed: brake abs airbag oil battery coolant seatbelt engine turn_l turn_r highbeam (122880 px differ)
 telltaled: check failed: brake abs airbag oil battery coolant seatbelt engine turn_l turn_r highbeam (122880 px differ)
-telltaled: warning lights verified again after 9168370 us
+telltaled: warning lights verified again after 10579002 us

@@ -1,18 +1,18 @@
-Screenshots in docs/img/pro, taken on the QNX display with ttgrab (screen_read_display).
+Screenshots in docs/img/pro, taken on the QNX display with ttgrab (screen_read_display),
+on the image built from ui-brand-pro rebased onto upstream main d161129.
 Vehicle state for driving/ivi-crash/overdraw/hog was written to /dev/vehicle by a shell loop
 (replay frozen), as in target/etc/demo.sh. For qnx-ivi-crash.png the supervisor was paused
 (SIGSTOP) so the picture shows the moment after the crash; it restarted the infotainment on SIGCONT.
 Stats read right after each capture:
 
-startup: state=START-UP CHECK verified=23 failed=0 demotions=0 lamps_commanded=0x7ff lamps_seen=0x7ff latency_us_p99=27148 
-driving: state=OK verified=406 failed=0 demotions=0 lamps_commanded=0x400 lamps_seen=0x400 latency_us_p99=27148 
-ivi-crash: state=OK verified=504 failed=0 demotions=0 lamps_commanded=0x480 lamps_seen=0x480 latency_us_p99=27148 
-12:33:25.428 ivi: killed by signal 11; restarted as pid 2383904 in 4043 us (restart 1)
-overdraw: state=OK verified=592 failed=0 demotions=0 lamps_commanded=0x480 lamps_seen=0x480 latency_us_p99=27148 
-hog: state=OK verified=683 failed=0 demotions=0 lamps_commanded=0x089 lamps_seen=0x089 latency_us_p99=33509 
-end: state=OK verified=789 failed=0 demotions=0 lamps_commanded=0x001 lamps_seen=0x001 latency_us_p99=48356 
+startup: state=START-UP CHECK verified=23 failed=0 demotions=0 lamps_commanded=0x7ff lamps_seen=0x7ff latency_us_p99=24828 
+driving: state=OK verified=410 failed=0 demotions=0 lamps_commanded=0x500 lamps_seen=0x500 latency_us_p99=25139 
+ivi-crash: state=OK verified=510 failed=0 demotions=0 lamps_commanded=0x480 lamps_seen=0x480 latency_us_p99=25139 
+13:05:51.265 ivi: killed by signal 11; restarted as pid 4444192 in 4164 us (restart 1)
+overdraw: state=OK verified=597 failed=0 demotions=0 lamps_commanded=0x480 lamps_seen=0x480 latency_us_p99=25139 
+hog: state=OK verified=687 failed=0 demotions=0 lamps_commanded=0x089 lamps_seen=0x089 latency_us_p99=25139 
+end: state=OK verified=804 failed=0 demotions=0 lamps_commanded=0x001 lamps_seen=0x001 latency_us_p99=26219 
 
-qnx-overdraw-no-wm.png: separate run on the same boot. supervisor stopped, telltaled restarted
-with -n (checking only, not the window manager), faultctl overdraw, capture after 3 s.
-Stats at capture: state=FAULT diff_px=122880
-After faultctl normal and a restart of the stack with start.sh: state=OK
+qnx-overdraw-no-wm.png: supervisor stopped, telltaled restarted with -n (checking only, not the
+window manager), faultctl overdraw, capture after 3 s; then faultctl normal and start.sh.
+Stats at capture, then after the restart: state=FAULT diff_px=122880 state=OK

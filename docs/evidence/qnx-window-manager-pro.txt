@@ -1,30 +1,27 @@
 Telltale window-manager checks on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-date: Tue Dec 15 12:44:15 GMT 2026
+date: Tue Dec 15 13:03:44 GMT 2026
 
-== 1. telltaled running; the infotainment's sandbox (uid 1000, max priority 20) tries to escalate
+== 1. telltaled running; the infotainment's sandbox (uid 1000, max priority 10) tries to escalate
 faultctl: now uid 1000 gid 1000
 open /dev/vehicle for writing: Permission denied (denied)
 raise to priority 61 (above telltaled): Operation not permitted
-open a Screen window-manager context: Resource busy
+open a Screen window-manager context: Permission denied
 
-== 2. the role taken in a restart gap: imposter holds it as uid 1000, then telltaled starts
-telltaled: window-manager context: Resource busy; checking only
-telltaled: check failed: brake abs airbag oil battery coolant seatbelt engine turn_l turn_r highbeam (116727 px differ)
-telltaled: check failed: brake abs airbag oil battery coolant seatbelt engine turn_l turn_r highbeam (116727 px differ)
-state=FAULT window_manager=taken verified=0 failed=1300 diff_px=112986 
-faultctl: holding Screen's window-manager role as uid 1000 for 12 s
+== 2. the role taken in a restart gap: an imposter running as uid 1000 tries to take it before telltaled starts
+state=OK window_manager=yes verified=85 failed=0 diff_px=0 
+faultctl: window-manager context as uid 1000: Permission denied
 
 == 3. imposter gone; cockpit restarted
-state=OK window_manager=yes verified=155 failed=0 
+state=OK window_manager=yes verified=153 failed=0 
 
 == 4. telltaled -n (checks only, never moves windows) and the infotainment covers the lamps
-state=OK verified=121 failed=0 
-faultctl: signal 16 sent to ivi (pid 14487581)
-state=FAULT verified=121 failed=922 lamps_commanded=0x402 lamps_seen=0x000 diff_px=122880 
-telltaled: check failed: brake abs airbag oil battery coolant seatbelt engine turn_l turn_r highbeam (113315 px differ)
-faultctl: signal 1 sent to ivi (pid 14487581)
-telltaled: warning lights verified again after 3110065 us
+state=OK verified=118 failed=0 
+faultctl: signal 16 sent to ivi (pid 2408477)
+state=FAULT verified=119 failed=453 lamps_commanded=0x402 lamps_seen=0x000 diff_px=122880 
+telltaled: check failed: brake abs airbag oil battery coolant seatbelt engine turn_l turn_r highbeam (122880 px differ)
+faultctl: signal 1 sent to ivi (pid 2408477)
+telltaled: warning lights verified again after 3477129 us
 state=OK 
 
 == 5. back to the normal cockpit
-state=OK window_manager=yes verified=156 failed=0 
+state=OK window_manager=yes verified=149 failed=0 

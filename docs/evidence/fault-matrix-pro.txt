@@ -1,67 +1,69 @@
-Fault matrix, new cockpit UI (branch ui-brand-pro), QNX 8.0 x86_64 in QEMU/KVM, 2 vCPUs.
+Fault matrix, new cockpit UI (branch ui-brand-pro rebased on upstream main d161129:
+sandboxed infotainment capped at priority 10, STALLED state), QNX 8.0 x86_64 in QEMU/KVM, 2 vCPUs.
 Image: host/make-image.sh; script: target/etc/faultmatrix.sh, PREFIX=/system/telltale.
-The build machine was shared with other QEMU guests and encoders; load average
-on its 16 cores was 47 at the start of this run and 14 at the end.
+The build machine was shared with other QEMU guests and video encoders; load average
+on its 16 cores was 36-38 throughout this run (uptime before, during and after).
+Absolute latencies are inflated by that load; the A/B in the appendix separates UI cost from load.
 
 Telltale fault matrix on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-date: Tue Dec 15 12:43:25 GMT 2026
+date: Tue Dec 15 12:59:14 GMT 2026
 
 == 0. baseline: drive replay running
-state=OK frames=447 verified=447 failed=0 readback_us_max=4850 latency_n=54 latency_us_mean=3062 latency_us_p99=19530 latency_us_max=19530 
-bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=4.94 mean=14.72 p50=13.81 p99=39.95 max=39.95
+state=OK frames=2071 verified=2071 failed=0 readback_us_max=60979 latency_n=289 latency_us_mean=18890 latency_us_p99=130315 latency_us_max=175315 
+bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=12.90 mean=63.91 p50=56.20 p99=198.93 max=198.93
 
 == 1. infotainment tries to cover the warning lights (overdraw)
-faultctl: signal 16 sent to ivi (pid 13594652)
-frames verified during fault: 58, failed: 0
-state=OK lamps_commanded=0x001 lamps_seen=0x001 
-faultctl: signal 1 sent to ivi (pid 13594652)
+faultctl: signal 16 sent to ivi (pid 483346)
+frames verified during fault: 52, failed: 0
+state=OK lamps_commanded=0x000 lamps_seen=0x000 
+faultctl: signal 1 sent to ivi (pid 483346)
 
 == 2. infotainment hangs in a busy loop at its priority (10)
-faultctl: signal 17 sent to ivi (pid 13594652)
-bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=3.92 mean=10.47 p50=9.92 p99=23.95 max=23.95
-frames verified during fault: 203, failed: 0
-faultctl: signal 11 sent to ivi (pid 13594652)
+faultctl: signal 17 sent to ivi (pid 483346)
+bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=10.45 mean=48.01 p50=42.93 p99=177.95 max=177.95
+frames verified during fault: 192, failed: 0
+faultctl: signal 11 sent to ivi (pid 483346)
 
 == 3. CPU hog: busy threads at priority 50 on all CPUs but one, 6 s (above cluster, IVI and replay)
 faultctl: 1 busy threads at priority 50 for 6 s
-bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=6.04 mean=14.79 p50=13.97 p99=26.93 max=26.93
-frames verified during fault: 169, failed: 0
-state=OK latency_us_p99=31602 latency_us_max=40243 
+bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=13.21 mean=105.65 p50=77.49 p99=369.51 max=369.51
+frames verified during fault: 182, failed: 0
+state=OK latency_us_p99=218879 latency_us_max=372047 
 
 == 4. infotainment crashes (SIGSEGV); supervisor restarts it
-faultctl: signal 11 sent to ivi (pid 13889564)
-12:44:03.314 ivi: killed by signal 11; restarted as pid 14012447 in 1110 us (restart 2)
+faultctl: signal 11 sent to ivi (pid 1134624)
+12:59:53.265 ivi: killed by signal 11; restarted as pid 1134624 in 1457 us (restart 1)
 state=OK 
 
 == 5. cluster crashes; supervisor restarts it
-faultctl: signal 11 sent to clusterd (pid 13594651)
-12:44:04.803 clusterd: killed by signal 11; restarted as pid 14057502 in 2334 us (restart 1)
+faultctl: signal 11 sent to clusterd (pid 483330)
+13:00:08.919 clusterd: killed by signal 11; restarted as pid 1273858 in 15461 us (restart 1)
 
 == 6. vehicle bus goes silent (replay frozen): safety lamps must come on
-faultctl: signal 23 sent to replay (pid 13594653)
+faultctl: signal 23 sent to replay (pid 487448)
 state=OK lamps_commanded=0x40f lamps_seen=0x40f 
-ignition  1        20771 ms ago
-speed     90       5470 ms ago
-rpm       1500     5470 ms ago
-gear      6        5470 ms ago
-brake     0        1270 ms ago
-abs       1        1270 ms ago
-airbag    0        1270 ms ago
-oil       0        1270 ms ago
-battery   0        4480 ms ago
-coolant   0        20771 ms ago
-faultctl: signal 25 sent to replay (pid 13594653)
+ignition  1        17951 ms ago
+speed     90       2650 ms ago
+rpm       1500     2650 ms ago
+gear      6        2650 ms ago
+brake     0        1546 ms ago
+abs       1        1546 ms ago
+airbag    0        1546 ms ago
+oil       0        1546 ms ago
+battery   0        6060 ms ago
+coolant   0        17951 ms ago
+faultctl: signal 25 sent to replay (pid 487448)
 
 == 7. telltaled itself crashes; supervisor restarts it
-faultctl: signal 11 sent to telltaled (pid 13594650)
-12:44:08.494 telltaled: killed by signal 11; restarted as pid 14151708 in 1309 us (restart 1)
-state=START-UP CHECK uptime_s=2.0 frames=39 verified=39 failed=0 
+faultctl: signal 11 sent to telltaled (pid 454684)
+13:00:12.923 telltaled: killed by signal 11; restarted as pid 1363998 in 1952 us (restart 1)
+state=START-UP CHECK uptime_s=1.6 frames=26 verified=26 failed=0 
 
 == end: totals since the last telltaled start
-state=START-UP CHECK frames=39 verified=39 failed=0 demotions=0 recoveries=0 latency_n=1 latency_us_mean=1714 latency_us_p99=1714 latency_us_max=1714 
+state=START-UP CHECK frames=27 verified=27 failed=0 demotions=0 recoveries=0 latency_n=1 latency_us_mean=16352 latency_us_p99=16352 latency_us_max=16352 
 
 
-== Appendix: an earlier run on the same UI under heavier host load (load average about 59)
+== Appendix: runs before the rebase onto d161129, same UI under heavier host load (load average about 59)
    and an A/B against the previous UI, to separate the UI's cost from the host's load.
 
 == 0. baseline: drive replay running
