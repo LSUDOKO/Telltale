@@ -8,7 +8,7 @@ out=build/site
 rm -rf "$out"
 mkdir -p "$out/img" "$out/fonts" "$out/video"
 cp site/index.html site/style.css site/app.js "$out/"
-cp site/fonts/*.woff2 "$out/fonts/"
+cp site/fonts/* "$out/fonts/"
 cp docs/brand/logo-mark.svg docs/brand/favicon.svg "$out/img/"
 cp docs/img/film-still.png "$out/img/"
 cp docs/film/telltale-demo.mp4 "$out/video/"
