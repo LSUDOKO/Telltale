@@ -1,4 +1,7 @@
 Telltale soak on QNX 8.0 (QEMU x86_64, 2 vCPUs), drive replay running, no faults injected
+Build: an image built at 11:23 UTC from commit 868b14e (the Liquid Glass redesign, same code as
+fault-matrix-redesign.txt), before the red-team changes: IVI cap 20, no STALLED/check_age_ms.
+The check and the read-back are the same code as later builds; STALLED only adds a report.
 Purpose: false-alarm rate. Every frame telltaled checked must verify; failed must stay 0.
 Host was shared with 3-4 other QEMU guests and build jobs (load average about 28), so timing figures here are not representative; the latency numbers in fault-matrix-redesign.txt are.
 

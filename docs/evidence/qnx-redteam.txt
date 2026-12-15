@@ -55,7 +55,14 @@ Finding D (found while testing the codelab, 12:36 UTC, after run 2): the first f
          calls tt_sandbox(getpid(), cap) and tt_drop_to(uid), then execs. If either
          fails the child exits 126: the untrusted program never runs unconfined. This
          also closes the old window between posix_spawn() returning and the limits.
-  after (fixed image, guest restarted, 12:40 UTC):
+  note:  the infotainment's restart time is now measured to fork() returning in supervisor,
+         not to posix_spawn() returning, so 1963 us below is not directly comparable
+         with the earlier restart figures.
+  also:  the infotainment inherited a writable fd to /tmp/supervisor.log (pidin -P ivi fds:
+         "3 ... -w ... /data/var/tmp/supervisor.log"), so it could have forged restart lines.
+         Fixed with FD_CLOEXEC on the log; after: fds 0-2 (/dev/null, ivi.log) and Screen only.
+  after (guest 2251: supervisor and faultctl rebuilt and copied into /system/telltale/bin,
+         cockpit restarted; the image was not rebuilt; 12:40 UTC):
       12:41:01.393 ivi: started, pid 6955036          (no "could not limit" line)
       $ pidin -P ivi user   -> uid/gid 1000, empty group list; pidin -P ivi -> 10f
       $ faultctl crash ivi  -> ivi: killed by signal 11; restarted as pid 6430750 in 1963 us
@@ -67,6 +74,11 @@ Finding D (found while testing the codelab, 12:36 UTC, after run 2): the first f
         open /dev/vehicle for writing: Permission denied (denied)
         raise to priority 61 (above telltaled): Operation not permitted
         open a Screen window-manager context: Permission denied
+  full fault matrix on the same binaries: fault-matrix-sandbox-fix.txt (every step passes)
+  consequence for the runs above: during runs 1 and 2 the supervisor-started infotainment
+  itself was not capped (from the 6aa98c8 fix on). Their verdicts stand: the agent's
+  commands ran through "faultctl sandbox", which was capped, and its faults are signals
+  sent by root.
 
 ---- A and B before the fixes (faultctl built from aa2a6c1, re-run on the fixed image) ----
 # BEFORE the fixes: faultctl built from commit aa2a6c1 (tt_sandbox without PROCMGR_AOP_INHERIT_YES or setgroupspid, IVI cap 20)

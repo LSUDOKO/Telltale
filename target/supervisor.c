@@ -139,6 +139,9 @@ int main(int argc, char **argv)
     if (!conf) { fprintf(stderr, "usage: supervisor [-p prio] [-l log] -f programs.conf\n"); return 2; }
     logf = logpath ? fopen(logpath, "a") : stderr;
     if (!logf) logf = stderr;
+    /* the untrusted program must not inherit a writable fd to this log and
+     * forge restart lines in it (found re-testing the sandbox, finding D) */
+    else if (logf != stderr) fcntl(fileno(logf), F_SETFD, FD_CLOEXEC);
     if (tt_set_prio(prio) != 0) logline("supervisor: could not set priority %d", prio);
     if (load(conf) <= 0) return 1;
     for (int i = 0; i < nprogs; i++) {

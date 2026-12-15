@@ -1,0 +1,65 @@
+Fault matrix after the sandbox fix (finding D in qnx-redteam.txt), QNX 8.0 x86_64 in QEMU (KVM, 2 vCPUs), 2026-12-15.
+Guest: the image built earlier on this branch (with the cap of 10 and STALLED), with supervisor and faultctl
+replaced in /system/telltale/bin by binaries built from the commit that adds this file, and the cockpit restarted.
+The image itself was not rebuilt. The host was shared with other QEMU guests and builds (load average about 25),
+so the timings are not comparable with fault-matrix-redesign.txt; the verdicts are the point: every step passes.
+IVI restart times are now measured to fork() returning in supervisor (the child limits itself and drops to
+uid 1000 before exec), not to posix_spawn() returning as in the earlier runs.
+Run: PREFIX=/system/telltale sh /system/telltale/etc/faultmatrix.sh
+
+Telltale fault matrix on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+date: Tue Dec 15 12:49:18 GMT 2026
+
+== 0. baseline: drive replay running
+state=OK frames=496 verified=496 failed=0 readback_us_max=12612 latency_n=60 latency_us_mean=10475 latency_us_p99=50993 latency_us_max=50993 
+bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=0.19 mean=39.65 p50=35.48 p99=143.77 max=143.77
+
+== 1. infotainment tries to cover the warning lights (overdraw)
+faultctl: signal 16 sent to ivi (pid 7749660)
+frames verified during fault: 63, failed: 0
+state=OK lamps_commanded=0x100 lamps_seen=0x100 
+faultctl: signal 1 sent to ivi (pid 7749660)
+
+== 2. infotainment hangs in a busy loop at its priority (10)
+faultctl: signal 17 sent to ivi (pid 7749660)
+bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=6.94 mean=39.72 p50=26.96 p99=261.06 max=261.06
+frames verified during fault: 193, failed: 0
+faultctl: signal 11 sent to ivi (pid 7749660)
+
+== 3. CPU hog: busy threads at priority 50 on all CPUs but one, 6 s (above cluster, IVI and replay)
+faultctl: 1 busy threads at priority 50 for 6 s
+bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=3.83 mean=21.59 p50=19.95 p99=71.00 max=71.00
+frames verified during fault: 160, failed: 0
+state=OK latency_us_p99=142143 latency_us_max=257568 
+
+== 4. infotainment crashes (SIGSEGV); supervisor restarts it
+faultctl: signal 11 sent to ivi (pid 8200223)
+12:50:00.462 ivi: killed by signal 11; restarted as pid 8331294 in 1522 us (restart 2)
+state=OK 
+
+== 5. cluster crashes; supervisor restarts it
+faultctl: signal 11 sent to clusterd (pid 7749659)
+12:50:01.921 clusterd: killed by signal 11; restarted as pid 8384539 in 1040 us (restart 1)
+
+== 6. vehicle bus goes silent (replay frozen): safety lamps must come on
+faultctl: signal 23 sent to replay (pid 7753757)
+state=OK lamps_commanded=0x08f lamps_seen=0x08f 
+ignition  1        30548 ms ago
+speed     57.5     1297 ms ago
+rpm       2525     1297 ms ago
+gear      4        1297 ms ago
+brake     0        1247 ms ago
+abs       0        1247 ms ago
+airbag    0        1247 ms ago
+oil       0        1247 ms ago
+battery   0        4469 ms ago
+coolant   0        30548 ms ago
+faultctl: signal 25 sent to replay (pid 7753757)
+
+== 7. telltaled itself crashes; supervisor restarts it
+faultctl: signal 11 sent to telltaled (pid 7749658)
+12:50:05.696 telltaled: killed by signal 11; restarted as pid 8474655 in 2096 us (restart 1)
+state=START-UP CHECK uptime_s=2.0 frames=41 verified=41 failed=0 
+
+== end: totals since the last telltaled start
+state=START-UP CHECK frames=41 verified=41 failed=0 demotions=0 recoveries=0 latency_n=9 latency_us_mean=4238 latency_us_p99=6065 latency_us_max=6065 

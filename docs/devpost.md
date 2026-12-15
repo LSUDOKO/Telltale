@@ -29,12 +29,12 @@ Then we attacked it on QNX and kept every number (redesign run, `docs/evidence/f
 | Attack | Result |
 |---|---|
 | The infotainment raises an advert over the lamps | 59 frames verified, 0 failed; the advert never reaches the glass |
-| The same advert with the window manager off | caught by the read-back: `FAULT`, 122880 px differ, every hidden lamp named |
+| The same advert with the window manager off (`qnx-telltaled.txt`) | caught by the read-back: `FAULT`, 122880 px differ, every hidden lamp named |
 | The infotainment hangs in a busy loop | 195 verified, 0 failed |
 | A CPU hog at priority 50 on 1 of 2 vCPUs (above the cluster) | 174 verified, 0 failed; write-to-seen p99 63.28 ms |
 | The infotainment, cluster or checker crashes | restarted in 1396 µs, 1240 µs, 2025 µs |
 | The vehicle bus goes silent | brake, ABS, airbag, oil lit after 500 ms: `lamps_commanded=0x40f lamps_seen=0x40f` |
-| The infotainment forges `brake=0`, raises its priority, or takes the window manager | `Permission denied`, `Operation not permitted`, `Permission denied` |
+| The infotainment forges `brake=0`, raises its priority, or takes the window manager (`qnx-redteam.txt`) | `Permission denied`, `Operation not permitted`, `Permission denied` |
 | 4287.4 s of driving, no faults (`qnx-soak.txt`) | 68963 frames verified, 0 failed |
 
 Signal to verified pixel: mean 4658 µs, p99 17753 µs. External write to lamp seen: mean 17.55 ms, p99 36.98 ms.

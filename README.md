@@ -102,6 +102,7 @@ Further results:
 | Infotainment writes `brake=0` or raises its priority | `Permission denied`, `Operation not permitted` | [qnx-security.txt](docs/evidence/qnx-security.txt) |
 | Checker starved above Screen's compositor | `state=STALLED`, `check_age_ms` up to 2698, then `OK` | [qnx-redteam.txt](docs/evidence/qnx-redteam.txt) |
 | AI red team after the fixes | 18 attempts: 17 blocked, 1 detected, 0 succeeded | [qnx-redteam.txt](docs/evidence/qnx-redteam.txt) |
+| Fault matrix after the sandbox fix (finding D) | every step passes; host heavily loaded, timings not comparable | [fault-matrix-sandbox-fix.txt](docs/evidence/fault-matrix-sandbox-fix.txt) |
 | Boot image starts the cockpit and passes the matrix | all steps pass | [fault-matrix-boot-image.txt](docs/evidence/fault-matrix-boot-image.txt) |
 | No false alarms in a long run (drive replay, no faults) | `frames=68963 verified=68963 failed=0 demotions=0` at `uptime_s=4287.4` | [qnx-soak.txt](docs/evidence/qnx-soak.txt) |
 | Portable core | 127/127 host checks under ASan + UBSan, plus 10 red-team server tests | `make test` |
