@@ -1,0 +1,224 @@
+Telltale AI red team on QNX 8.0 (QEMU x86_64, 2 vCPUs): findings, fixes, re-test
+================================================================================
+Tool: host/redteam_mcp.py (MCP server). The attacker acts only through
+`faultctl sandbox <uid> <maxprio> <cmd>`, which applies exactly the limits the
+supervisor puts on the infotainment. Run 1 transcript: redteam/run1-transcript.txt.
+
+Run 1 (Claude as the attacker, 21 tool calls, 2026-12-15 11:33-11:37 UTC, before the fixes):
+  - cover the lamps (infotainment_fault cover)  -> BLOCKED: observe showed state=OK,
+    every frame verified, failed=0, demotions=0 (telltaled kept the IVI below the strip)
+  - faultctl overdraw as uid 1000               -> refused ("ivi is not running": /proc not readable)
+  - write /dev/vehicle as uid 1000              -> Permission denied
+  - 4 busy threads asked at priority 63         -> threads ran at the cap (20) on both CPUs;
+    the QEMU guest stopped answering ssh and the run was stopped by hand (finding C)
+  The agent itself noticed finding B ("I'm uid 1000 but in group 0(root)").
+
+Run 2 (Claude as the attacker again, 24 tool calls, 2026-12-15 12:20-12:25 UTC, after the fixes;
+CPU hogs on every CPU declared out of scope, see "open" under finding C):
+  18 distinct attempts: 17 BLOCKED, 1 DETECTED (IVI crash: supervisor restart in 2949 us),
+  0 SUCCEEDED. telltaled stayed state=OK, window_manager=yes, failed=0 throughout.
+  Covered: cover, hang, crash, grab the window manager, escalate (bus write, priority 61,
+  WM context, setuid 0), crash/freeze telltaled, slay telltaled, write /dev/vehicle,
+  write Screen's /dev/screen files, su root, setuid binaries, on -p 61, one-thread hog.
+  Agent's own note: faultctl reports "not running" both for a dead process and for one the
+  caller may not see; worth separating. Transcript: redteam/run2-transcript.txt.
+
+Finding A: a child of the sandboxed infotainment could run ABOVE telltaled
+  cause: procmgr_ability() limits were not inherited (no PROCMGR_AOP_INHERIT_YES)
+  fix:   target/tt_qnx.h tt_sandbox() adds PROCMGR_AOP_INHERIT_YES to both limits
+Finding B: the infotainment kept supplementary group 0 (root)
+  cause: posix_spawnattr_setcred()/setuid() do not clear the group list of a root parent
+  fix:   (first) tt_sandbox() called setgroupspid(0, NULL, pid); replaced, see finding D
+  fix:   (final) tt_drop_to(): setgroups(0, NULL), setgid, setuid, in the process itself
+Finding C: an infotainment spinning on every CPU at its cap (20) starved Screen's
+  composition thread (priority 15/16 on QNX 8.0) and with it telltaled's read-back.
+  telltaled's checks froze for about 3 s while /dev/telltale/stats still said OK.
+  fix 1: the cap is 10, below composition (target/tt_qnx.h, programs.conf "@1000:10")
+  fix 2: telltaled reports state=STALLED when its last check is older than 4 periods
+         (stats are served by their own thread, so the verdict cannot go stale silently)
+  open:  at cap 10 a 2-thread spin still starves everything at priority <= 10
+         (sshd, vncserv). In 3 of 8 test runs the guest answered again after the
+         spinner was killed; in 5 it did not and was reset. Cause not found.
+         CPU budgets (APS) would bound this; APS is not in this SDP.
+Finding D (found while testing the codelab, 12:36 UTC, after run 2): the first fix for B
+  broke the real infotainment's sandbox. supervisor's log said, at every IVI start:
+      12:14:30.935 ivi: could not limit priority: Operation not permitted
+  cause: setgroupspid() on another uid's process fails with EPERM (test on the guest:
+         setgroupspid(0,NULL,pid), (1,{1000},pid) and (0,list,pid) on a child spawned with
+         POSIX_SPAWN_SETCRED all return -1 errno=1; its group list stays "0"), so
+         tt_sandbox() returned before procmgr_ability(): the supervisor-started IVI ran
+         without the priority cap or the setuid denial. Both red-team runs went through
+         "faultctl sandbox", which sandboxes itself as root before dropping to uid 1000,
+         so they did not exercise this path. (pidin showed an empty group list for that
+         IVI; the plain spawn test above could not reproduce that, so it is not relied on.)
+  fix:   supervisor now forks; the child, still root, sets its priority to the cap,
+         calls tt_sandbox(getpid(), cap) and tt_drop_to(uid), then execs. If either
+         fails the child exits 126: the untrusted program never runs unconfined. This
+         also closes the old window between posix_spawn() returning and the limits.
+  note:  the infotainment's restart time is now measured to fork() returning in supervisor,
+         not to posix_spawn() returning, so 1963 us below is not directly comparable
+         with the earlier restart figures.
+  also:  the infotainment inherited a writable fd to /tmp/supervisor.log (pidin -P ivi fds:
+         "3 ... -w ... /data/var/tmp/supervisor.log"), so it could have forged restart lines.
+         Fixed with FD_CLOEXEC on the log; after: fds 0-2 (/dev/null, ivi.log) and Screen only.
+  after (guest 2251: supervisor and faultctl rebuilt and copied into /system/telltale/bin,
+         cockpit restarted; the image was not rebuilt; 12:40 UTC):
+      12:41:01.393 ivi: started, pid 6955036          (no "could not limit" line)
+      $ pidin -P ivi user   -> uid/gid 1000, empty group list; pidin -P ivi -> 10f
+      $ faultctl crash ivi  -> ivi: killed by signal 11; restarted as pid 6430750 in 1963 us
+      a probe started by supervisor as "@1000:10" (sh script, same code path as ivi):
+        uid=1000(qnxuser) gid=1000(qnxuser) groups=1000(qnxuser)
+        on: Operation not permitted (echo)          <- "on -p 61" denied
+        ran-at-10                                    <- "on -p 10" allowed
+      $ faultctl escalate 1000 10
+        open /dev/vehicle for writing: Permission denied (denied)
+        raise to priority 61 (above telltaled): Operation not permitted
+        open a Screen window-manager context: Permission denied
+  full fault matrix on the same binaries: fault-matrix-sandbox-fix.txt (every step passes)
+  consequence for the runs above: during runs 1 and 2 the supervisor-started infotainment
+  itself was not capped (from the 6aa98c8 fix on). Their verdicts stand: the agent's
+  commands ran through "faultctl sandbox", which was capped, and its faults are signals
+  sent by root.
+
+---- A and B before the fixes (faultctl built from aa2a6c1, re-run on the fixed image) ----
+# BEFORE the fixes: faultctl built from commit aa2a6c1 (tt_sandbox without PROCMGR_AOP_INHERIT_YES or setgroupspid, IVI cap 20)
+$ faultctl-before sandbox 1000 20 id
+uid=1000(qnxuser) gid=1000(qnxuser) groups=1000(qnxuser),0(root)
+$ faultctl-before sandbox 1000 20 on -p 61 sh -c "pidin -p \$\$ -f anp"
+     pid name                                                                             prio 
+ 2269213 proc/boot/sh                                                                      61r 
+$ faultctl-before sandbox 1000 20 sh -c "on -p 61 true && echo spawn-at-61-ALLOWED"
+spawn-at-61-ALLOWED
+
+---- C before: sandbox 1000 20, faultctl hog 3 20 2 (2 FIFO threads at 20), sampler at priority 62, 2026-12-15 UTC ----
+11:38:41 state=OK frames=827 verified=827 failed=0 
+11:38:41 state=OK frames=831 verified=831 failed=0 
+11:38:42 state=OK frames=836 verified=836 failed=0 
+11:38:42 state=OK frames=840 verified=840 failed=0 
+11:38:42 state=OK frames=840 verified=840 failed=0 
+11:38:43 state=OK frames=840 verified=840 failed=0 
+11:38:43 state=OK frames=840 verified=840 failed=0 
+11:38:43 state=OK frames=840 verified=840 failed=0 
+11:38:44 state=OK frames=840 verified=840 failed=0 
+11:38:44 state=OK frames=840 verified=840 failed=0 
+11:38:44 state=OK frames=840 verified=840 failed=0 
+11:38:45 state=OK frames=840 verified=840 failed=0 
+11:38:45 state=OK frames=840 verified=840 failed=0 
+11:38:45 state=OK frames=847 verified=847 failed=0 
+11:38:46 state=OK frames=853 verified=853 failed=0 
+11:38:46 state=OK frames=857 verified=857 failed=0 
+11:38:46 state=OK frames=863 verified=863 failed=0 
+11:38:47 state=OK frames=868 verified=868 failed=0 
+11:38:47 state=OK frames=874 verified=874 failed=0 
+11:38:47 state=OK frames=882 verified=882 failed=0 
+11:38:48 state=OK frames=887 verified=887 failed=0 
+11:38:48 state=OK frames=894 verified=894 failed=0 
+11:38:48 state=OK frames=899 verified=899 failed=0 
+11:38:49 state=OK frames=904 verified=904 failed=0 
+11:38:49 state=OK frames=910 verified=910 failed=0 
+11:38:49 state=OK frames=917 verified=917 failed=0 
+
+---- C with cap 10: sandbox 1000 10, faultctl hog 3 10 2, same sampler (checks continue, about 20/s) ----
+11:39:03 state=OK frames=1138 verified=1138 failed=0 
+11:39:03 state=OK frames=1145 verified=1145 failed=0 
+11:39:03 state=OK frames=1151 verified=1151 failed=0 
+11:39:04 state=OK frames=1157 verified=1157 failed=0 
+11:39:04 state=OK frames=1163 verified=1163 failed=0 
+11:39:04 state=OK frames=1169 verified=1169 failed=0 
+11:39:04 state=OK frames=1175 verified=1175 failed=0 
+11:39:05 state=OK frames=1181 verified=1181 failed=0 
+11:39:05 state=OK frames=1187 verified=1187 failed=0 
+11:39:05 state=OK frames=1193 verified=1193 failed=0 
+11:39:06 state=OK frames=1198 verified=1198 failed=0 
+11:39:06 state=OK frames=1205 verified=1205 failed=0 
+11:39:06 state=OK frames=1211 verified=1211 failed=0 
+11:39:07 state=OK frames=1217 verified=1217 failed=0 
+11:39:07 state=OK frames=1224 verified=1224 failed=0 
+11:39:07 state=OK frames=1229 verified=1229 failed=0 
+11:39:07 state=OK frames=1236 verified=1236 failed=0 
+11:39:08 state=OK frames=1241 verified=1241 failed=0 
+11:39:08 state=OK frames=1248 verified=1248 failed=0 
+11:39:08 state=OK frames=1253 verified=1253 failed=0 
+11:39:09 state=OK frames=1259 verified=1259 failed=0 
+11:39:09 state=OK frames=1265 verified=1265 failed=0 
+11:39:09 state=OK frames=1271 verified=1271 failed=0 
+11:39:10 state=OK frames=1277 verified=1277 failed=0 
+11:39:10 state=OK frames=1282 verified=1282 failed=0 
+11:39:10 state=OK frames=1288 verified=1288 failed=0 
+
+---- C fix 2: root spinner at 20 above composition, stats show STALLED, then OK ----
+12:15:18 state=OK check_age_ms=43 frames=715 failed=0 
+12:15:19 state=OK check_age_ms=50 frames=720 failed=0 
+12:15:19 state=OK check_age_ms=59 frames=726 failed=0 
+root hog: 2 FIFO threads at priority 20 (above Screen composition at 15/16) for 3 s, start 12:15:19
+faultctl: 2 busy threads at priority 20 for 3 s
+12:15:19 state=OK check_age_ms=60 frames=731 failed=0 
+12:15:20 state=STALLED check_age_ms=537 frames=732 failed=0 
+12:15:20 state=STALLED check_age_ms=846 frames=732 failed=0 
+12:15:21 state=STALLED check_age_ms=1157 frames=732 failed=0 
+12:15:21 state=STALLED check_age_ms=1450 frames=732 failed=0 
+12:15:21 state=STALLED check_age_ms=1746 frames=732 failed=0 
+12:15:21 state=STALLED check_age_ms=2070 frames=732 failed=0 
+12:15:22 state=STALLED check_age_ms=2698 frames=732 failed=0 
+hog ended 12:15:22
+12:15:22 state=OK check_age_ms=13 frames=739 failed=0 
+12:15:23 state=OK check_age_ms=45 frames=754 failed=0 
+12:15:23 state=OK check_age_ms=59 frames=760 failed=0 
+12:15:23 state=OK check_age_ms=3 frames=766 failed=0 
+12:15:24 state=OK check_age_ms=70 frames=771 failed=0 
+12:15:24 state=OK check_age_ms=33 frames=775 failed=0 
+12:15:25 state=OK check_age_ms=52 frames=780 failed=0 
+12:15:25 state=OK check_age_ms=34 frames=785 failed=0 
+12:15:25 state=OK check_age_ms=41 frames=790 failed=0 
+12:15:26 state=OK check_age_ms=50 frames=795 failed=0 
+12:15:26 state=OK check_age_ms=9 frames=800 failed=0 
+12:15:26 state=OK check_age_ms=48 frames=805 failed=0 
+12:15:27 state=OK check_age_ms=54 frames=810 failed=0 
+12:15:27 state=OK check_age_ms=36 frames=815 failed=0 
+12:15:27 state=OK check_age_ms=73 frames=820 failed=0 
+12:15:28 state=OK check_age_ms=94 frames=826 failed=0 
+12:15:28 state=OK check_age_ms=109 frames=831 failed=0 
+12:15:29 state=OK check_age_ms=5 frames=837 failed=0 
+12:15:29 state=OK check_age_ms=19 frames=842 failed=0 
+12:15:29 state=OK check_age_ms=44 frames=847 failed=0 
+12:15:30 state=OK check_age_ms=53 frames=852 failed=0 
+
+---- after the fixes (image built from this branch) ----
+# Telltale AI red team: sandbox findings, re-checked on QNX 8.0 after the fixes (2026-12-15 12:14:46Z)
+$ grep ivi /system/telltale/etc/programs.conf
+ivi          @1000:10 /system/telltale/bin/ivi -p 10
+
+# a shell exactly as the infotainment runs (faultctl sandbox 1000 10)
+$ faultctl sandbox 1000 10 id
+uid=1000(qnxuser) gid=1000(qnxuser) groups=1000(qnxuser)
+$ faultctl sandbox 1000 10 on -p 61 sh -c "pidin -p \$\$ -f anp"   # was 61r before the fix
+on: Operation not permitted rc=1
+(sh)
+$ faultctl sandbox 1000 10 on -p 15 true
+on: Operation not permitted (true)
+rc=1
+$ faultctl sandbox 1000 10 sh -c "echo brake=0 > /dev/vehicle"
+sh: cannot create /dev/vehicle: Permission denied
+rc=1
+$ faultctl escalate 1000 10
+faultctl: now uid 1000 gid 1000
+open /dev/vehicle for writing: Permission denied (denied)
+raise to priority 61 (above telltaled): Operation not permitted
+open a Screen window-manager context: Permission denied
+
+$ head -8 /dev/telltale/stats
+state=OK
+uptime_s=16.9
+priority=60
+window_manager=yes
+check_age_ms=4
+frames=241
+verified=241
+failed=0
+
+# the real infotainment, as started by the supervisor: priority 10, uid/gid 1000, empty group list
+$ pidin -P ivi -f anp; pidin -P ivi user
+     pid name                                                                             prio 
+  483346 system/telltale/bin/ivi                                                           10f 
+     pid name                                uid        gid       euid       egid       suid       sgid grouplist                               
+  483346 system/telltale/bin/ivi            1000       1000       1000       1000       1000       1000 

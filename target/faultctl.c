@@ -9,6 +9,12 @@
  *   faultctl escalate <uid> [maxprio]  apply the infotainment's sandbox, drop to uid (as the infotainment runs) and try
  *                                what a compromised infotainment would: write
  *                                /dev/vehicle and raise its priority to 61
+ *   faultctl sandbox <uid> <maxprio> <cmd> [args]  run cmd exactly as the
+ *                                infotainment runs: no supplementary groups,
+ *                                priority capped at maxprio, setuid denied (both
+ *                                locked and inherited by children), then uid/gid
+ *                                set. The AI red team's only way to act on the
+ *                                target.
  *   faultctl grabwm <uid> <secs> as uid, hold Screen's window-manager role
  *                                (an infotainment taking it while telltaled restarts)
  *   faultctl bench <n> [lamp]    toggle a lamp n times and time, from outside, each
@@ -156,9 +162,9 @@ int main(int argc, char **argv)
     }
     if (!strcmp(c, "escalate") && argc > 2) {
         uid_t uid = (uid_t)atoi(argv[2]);
-        /* the same limits supervisor puts on the infotainment ("@uid:20") */
+        /* the same limits supervisor puts on the infotainment ("@uid:10") */
         if (argc > 3 && tt_sandbox(getpid(), atoi(argv[3])) != 0) perror("procmgr_ability");
-        if (setgid((gid_t)uid) != 0 || setuid(uid) != 0) { perror("setuid"); return 1; }
+        if (tt_drop_to(uid) != 0) { perror("setuid"); return 1; }
         printf("faultctl: now uid %d gid %d\n", (int)getuid(), (int)getgid());
         int fd = open(TT_VEHICLE_PATH, O_WRONLY), denied = 0;
         if (fd < 0) { printf("open %s for writing: %s (denied)\n", TT_VEHICLE_PATH, strerror(errno)); denied++; }
@@ -181,9 +187,17 @@ int main(int argc, char **argv)
         else screen_destroy_context(ctx);
         return denied == 3 ? 0 : 1;
     }
+    if (!strcmp(c, "sandbox") && argc > 4) {
+        uid_t uid = (uid_t)atoi(argv[2]);
+        if (tt_sandbox(getpid(), atoi(argv[3])) != 0) { perror("procmgr_ability"); return 1; }
+        if (tt_drop_to(uid) != 0) { perror("setuid"); return 1; }
+        execvp(argv[4], argv + 4);
+        perror(argv[4]);
+        return 127;
+    }
     if (!strcmp(c, "grabwm") && argc > 3) {
         uid_t uid = (uid_t)atoi(argv[2]);
-        if (setgid((gid_t)uid) != 0 || setuid(uid) != 0) { perror("setuid"); return 1; }
+        if (tt_drop_to(uid) != 0) { perror("setuid"); return 1; }
         screen_context_t ctx;
         if (screen_create_context(&ctx, SCREEN_WINDOW_MANAGER_CONTEXT) != 0) {
             printf("faultctl: window-manager context as uid %d: %s\n", (int)uid, strerror(errno));
@@ -198,6 +212,6 @@ int main(int argc, char **argv)
     if (!strcmp(c, "bench") && argc > 2)
         return bench(atoi(argv[2]), argc > 3 ? argv[3] : "battery");
 usage:
-    fprintf(stderr, "usage: faultctl overdraw|hang|normal | crash|freeze|thaw <name> | hog <secs> [prio] [n] | escalate <uid> [maxprio] | grabwm <uid> <secs> | bench <n> [lamp]\n");
+    fprintf(stderr, "usage: faultctl overdraw|hang|normal | crash|freeze|thaw <name> | hog <secs> [prio] [n] | escalate <uid> [maxprio] | sandbox <uid> <maxprio> <cmd> [args] | grabwm <uid> <secs> | bench <n> [lamp]\n");
     return 2;
 }

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "telltale-redteam": {
+      "command": "python3",
+      "args": ["host/redteam_mcp.py"],
+      "env": { "TELLTALE_SSH_PORT": "2222" }
+    }
+  }
+}

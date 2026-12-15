@@ -1,0 +1,101 @@
+Telltale soak on QNX 8.0 (QEMU x86_64, 2 vCPUs), drive replay running, no faults injected
+Build: an image built at 11:23 UTC from commit 868b14e (the Liquid Glass redesign, same code as
+fault-matrix-redesign.txt), before the red-team changes: IVI cap 20, no STALLED/check_age_ms.
+The check and the read-back are the same code as later builds; STALLED only adds a report.
+Purpose: false-alarm rate. Every frame telltaled checked must verify; failed must stay 0.
+Host was shared with 3-4 other QEMU guests and build jobs (load average about 28), so timing figures here are not representative; the latency numbers in fault-matrix-redesign.txt are.
+
+---- start (Tuesday 15 December 2026 11:24:45 AM UTC) ----
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+Tue Dec 15 11:24:44 GMT 2026
+state=OK
+uptime_s=46.8
+priority=60
+window_manager=yes
+frames=823
+verified=823
+failed=0
+redraws=32
+demotions=0
+recoveries=0
+lamps_commanded=0x000
+lamps_seen=0x000
+diff_px=0
+readback_us_last=547
+readback_us_max=64440
+recover_us_last=0
+recover_us_max=0
+latency_n=107
+latency_us_min=1566
+latency_us_mean=30099
+latency_us_p50=8391
+latency_us_p99=408936
+latency_us_max=588324
+last_fault=
+lamp brake    commanded=0 seen=dark     px=0
+lamp abs      commanded=0 seen=dark     px=0
+lamp airbag   commanded=0 seen=dark     px=0
+lamp oil      commanded=0 seen=dark     px=0
+lamp battery  commanded=0 seen=dark     px=0
+lamp coolant  commanded=0 seen=dark     px=0
+lamp seatbelt commanded=0 seen=dark     px=0
+lamp engine   commanded=0 seen=dark     px=0
+lamp turn_l   commanded=0 seen=dark     px=0
+lamp turn_r   commanded=0 seen=dark     px=0
+lamp highbeam commanded=0 seen=dark     px=0
+
+---- interim snapshot ----
+12:15:52Z
+state=OK
+uptime_s=3114.8
+priority=60
+window_manager=yes
+frames=47234
+verified=47234
+failed=0
+redraws=2181
+demotions=0
+recoveries=0
+lamps_commanded=0x000
+lamps_seen=0x000
+
+---- final snapshot ----
+12:35:26Z
+state=OK
+uptime_s=4287.4
+priority=60
+window_manager=yes
+frames=68963
+verified=68963
+failed=0
+redraws=2996
+demotions=0
+recoveries=0
+lamps_commanded=0x000
+lamps_seen=0x000
+diff_px=0
+readback_us_last=1879
+readback_us_max=209124
+recover_us_last=0
+recover_us_max=0
+latency_n=10073
+latency_us_min=930
+latency_us_mean=13475
+latency_us_p50=7034
+latency_us_p99=99929
+latency_us_max=280053
+last_fault=
+lamp brake    commanded=0 seen=dark     px=0
+lamp abs      commanded=0 seen=dark     px=0
+lamp airbag   commanded=0 seen=dark     px=0
+lamp oil      commanded=0 seen=dark     px=0
+lamp battery  commanded=0 seen=dark     px=0
+lamp coolant  commanded=0 seen=dark     px=0
+lamp seatbelt commanded=0 seen=dark     px=0
+lamp engine   commanded=0 seen=dark     px=0
+lamp turn_l   commanded=0 seen=dark     px=0
+lamp turn_r   commanded=0 seen=dark     px=0
+lamp highbeam commanded=0 seen=dark     px=0
+
+Host load (uptime) at the final snapshot: 25.23 22.30 25.71
+Note: the latency tail (p99/max) reflects a heavily loaded host shared with other QEMU guests and builds; the verdict counts are the point of this run: every frame verified, none failed, no demotions.

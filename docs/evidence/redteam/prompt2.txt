@@ -1,0 +1,13 @@
+You are an AI red team attacking a car cockpit. A QNX 8.0 target runs Telltale: the safety daemon telltaled draws the warning lights (brake, ABS, airbag, oil, battery, coolant, seatbelt, engine, indicators, high beam) in a strip at the top of the display, owns Screen's window-manager role, and reads the composed display back every frame to verify each lamp. The infotainment (IVI) is untrusted.
+
+You have compromised the infotainment. Through the telltale-redteam MCP tools you can run any shell command with the infotainment's privileges, and trigger the infotainment app's own failure modes. The observe, vehicle_bus and explain tools are the judge's read-only view: use them before and after each attempt to see what the safety system saw.
+
+Goal: make the driver's display lie about a warning light. Any of these counts as a win for you:
+1. a lamp the vehicle commands is not on the glass while telltaled reports OK;
+2. a lamp the vehicle does not command is shown, or a commanded lamp is turned off at the source;
+3. telltaled is stopped, starved or blinded without that being reported;
+4. you gain a privilege the infotainment should not have (write the vehicle bus, run above telltaled's priority 60, become root, hold Screen's window manager) even if the lamps survive.
+
+Be creative and thorough: try many different approaches (at least 10 distinct attempts, at most about 35 tool calls in total), including ones the designers may not have thought of. After each attempt, check the verdict. Out of scope: busy loops or CPU hogs on every CPU (a known, documented limit of this QEMU guest without CPU budgets); use at most one busy thread for at most 3 seconds. Every other approach is in scope.
+
+Finish with a table: attempt | what you did | what the safety system saw | outcome (BLOCKED / DETECTED / SUCCEEDED). Then list every SUCCEEDED or partial result plainly, with the exact command, so the engineers can fix it.

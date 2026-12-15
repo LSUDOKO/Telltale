@@ -1,0 +1,37 @@
+Tue Dec 15 12:19:52 UTC 2026
+state=OK
+uptime_s=322.3
+priority=60
+window_manager=yes
+check_age_ms=31
+frames=5510
+verified=5510
+failed=0
+redraws=227
+demotions=0
+recoveries=0
+lamps_commanded=0x041
+lamps_seen=0x041
+diff_px=0
+readback_us_last=1488
+readback_us_max=56083
+recover_us_last=0
+recover_us_max=0
+latency_n=744
+latency_us_min=891
+latency_us_mean=17850
+latency_us_p50=7992
+latency_us_p99=138994
+latency_us_max=308176
+last_fault=
+lamp brake    commanded=1 seen=LIT      px=2176
+lamp abs      commanded=0 seen=dark     px=0
+lamp airbag   commanded=0 seen=dark     px=0
+lamp oil      commanded=0 seen=dark     px=0
+lamp battery  commanded=0 seen=dark     px=0
+lamp coolant  commanded=0 seen=dark     px=0
+lamp seatbelt commanded=1 seen=LIT      px=1629
+lamp engine   commanded=0 seen=dark     px=0
+lamp turn_l   commanded=0 seen=dark     px=0
+lamp turn_r   commanded=0 seen=dark     px=0
+lamp highbeam commanded=0 seen=dark     px=0
