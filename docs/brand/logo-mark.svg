@@ -1,19 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Telltale mark">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Telltale">
   <title>Telltale</title>
   <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#153a63"/>
-      <stop offset="1" stop-color="#081f3c"/>
-    </linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".28"/>
-      <stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
+    <linearGradient id="tt-tile" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1A222D"/><stop offset="1" stop-color="#0B0F14"/></linearGradient>
+    <linearGradient id="tt-edge" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3A4757"/><stop offset="1" stop-color="#1A222C"/></linearGradient>
+    <radialGradient id="tt-glow" cx="32" cy="33" r="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2DE2C4" stop-opacity=".34"/><stop offset="1" stop-color="#2DE2C4" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#tile)" stroke="#2b5d8f" stroke-width="2"/>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sheen)"/>
-  <path d="M14 32c5.5-9.5 11.5-13 18-13s12.5 3.5 18 13c-5.5 9.5-11.5 13-18 13s-12.5-3.5-18-13z"
-        fill="none" stroke="#f2f7ff" stroke-width="3.2" stroke-linejoin="round"/>
-  <circle cx="32" cy="32" r="6.4" fill="#38bdf8"/>
-  <circle cx="29.8" cy="29.8" r="2" fill="#ffffff"/>
+  <rect width="64" height="64" rx="17.3" fill="url(#tt-tile)"/>
+  <rect x=".6" y=".6" width="62.8" height="62.8" rx="16.7" fill="none" stroke="url(#tt-edge)" stroke-width="1.2"/>
+  <circle cx="32" cy="33" r="24" fill="url(#tt-glow)"/>
+  <g fill="none" stroke="#2DE2C4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22.5 33.5 29 40 44.02 20.98A17 17 0 1 1 30.52 16.06"/>
+    <path d="M39.52 12.33 40.89 8.57"/>
+  </g>
 </svg>
