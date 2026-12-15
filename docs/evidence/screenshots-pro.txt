@@ -1,0 +1,13 @@
+Screenshots in docs/img/pro, taken on the QNX display with ttgrab (screen_read_display).
+Vehicle state for driving/ivi-crash/overdraw/hog was written to /dev/vehicle by a shell loop
+(replay frozen), as in target/etc/demo.sh. For qnx-ivi-crash.png the supervisor was paused
+(SIGSTOP) so the picture shows the moment after the crash; it restarted the infotainment on SIGCONT.
+Stats read right after each capture:
+
+startup: state=START-UP CHECK verified=23 failed=0 demotions=0 lamps_commanded=0x7ff lamps_seen=0x7ff latency_us_p99=27148 
+driving: state=OK verified=406 failed=0 demotions=0 lamps_commanded=0x400 lamps_seen=0x400 latency_us_p99=27148 
+ivi-crash: state=OK verified=504 failed=0 demotions=0 lamps_commanded=0x480 lamps_seen=0x480 latency_us_p99=27148 
+12:33:25.428 ivi: killed by signal 11; restarted as pid 2383904 in 4043 us (restart 1)
+overdraw: state=OK verified=592 failed=0 demotions=0 lamps_commanded=0x480 lamps_seen=0x480 latency_us_p99=27148 
+hog: state=OK verified=683 failed=0 demotions=0 lamps_commanded=0x089 lamps_seen=0x089 latency_us_p99=33509 
+end: state=OK verified=789 failed=0 demotions=0 lamps_commanded=0x001 lamps_seen=0x001 latency_us_p99=48356 
