@@ -79,6 +79,12 @@
 - [x] 9.3 Re-verified on QNX 8.0: image rebuilt, full fault matrix re-run (`docs/evidence/fault-matrix-redesign.txt`), demo film re-recorded from the real display (`docs/evidence/demo-redesign.txt`).
 - [x] 9.4 README rewritten: architecture + sequence diagrams, QNX API map, security model, screen-by-screen guide, judging map, roadmap.
 
+## Phase 10: professional brand and cockpit (lamp-and-check identity)
+- [x] 10.1 Brand: lamp-ring-plus-tick mark, Inter wordmark, favicon, dark/light lockups, `tokens.json`, vendored OFL fonts, new board (`tools/mkboard.py`), `docs/brand/BRAND.md`.
+- [x] 10.2 Renderer: anti-aliased coverage rasterizer, blur glows, Inter and JetBrains Mono baked into `src/assets.h` with the ISO 2575 icons (`tools/mkassets.py`).
+- [x] 10.3 Cockpit: icon telltale strip (cached expected image for the check), cluster with RPM and range dials, verified pill, map and media cards. `make test` 127/127, `make qnx` 0 warnings.
+- [x] 10.4 Re-verified on QNX 8.0: fault matrix (`docs/evidence/fault-matrix-pro.txt`), window-manager checks (`docs/evidence/qnx-window-manager-pro.txt`), screenshots and clips in `docs/img/pro/` (`docs/evidence/screenshots-pro.txt`), demo film re-recorded (`docs/evidence/demo-pro.txt`).
+
 ## Tools
 - QNX SDP 8.0 at `~/qnx800/sdp`, used inside the `qnx` distrobox.
 - Image: `host/make-image.sh`; boot: `host/run-qemu.sh`; display: VNC at localhost:5900.
