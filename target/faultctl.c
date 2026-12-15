@@ -10,9 +10,11 @@
  *                                what a compromised infotainment would: write
  *                                /dev/vehicle and raise its priority to 61
  *   faultctl sandbox <uid> <maxprio> <cmd> [args]  run cmd exactly as the
- *                                infotainment runs: priority capped at maxprio,
- *                                setuid denied (both locked), then uid/gid set.
- *                                The AI red team's only way to act on the target.
+ *                                infotainment runs: no supplementary groups,
+ *                                priority capped at maxprio, setuid denied (both
+ *                                locked and inherited by children), then uid/gid
+ *                                set. The AI red team's only way to act on the
+ *                                target.
  *   faultctl grabwm <uid> <secs> as uid, hold Screen's window-manager role
  *                                (an infotainment taking it while telltaled restarts)
  *   faultctl bench <n> [lamp]    toggle a lamp n times and time, from outside, each
@@ -160,7 +162,7 @@ int main(int argc, char **argv)
     }
     if (!strcmp(c, "escalate") && argc > 2) {
         uid_t uid = (uid_t)atoi(argv[2]);
-        /* the same limits supervisor puts on the infotainment ("@uid:20") */
+        /* the same limits supervisor puts on the infotainment ("@uid:10") */
         if (argc > 3 && tt_sandbox(getpid(), atoi(argv[3])) != 0) perror("procmgr_ability");
         if (setgid((gid_t)uid) != 0 || setuid(uid) != 0) { perror("setuid"); return 1; }
         printf("faultctl: now uid %d gid %d\n", (int)getuid(), (int)getgid());
