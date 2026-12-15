@@ -145,9 +145,9 @@
         <!-- labels -->
         <text class="lbl" x="226" y="86">write</text>
         <text class="lbl" x="520" y="64">pulse</text>
-        <text class="lbl" x="866" y="150">z=1000</text>
+        <text class="lbl" x="858" y="172" text-anchor="end">z=1000</text>
         <text class="lbl" x="852" y="224">z=500</text>
-        <text class="lbl" x="866" y="330">z=10</text>
+        <text class="lbl" x="862" y="304" text-anchor="end">z=10</text>
         <text class="lbl t" x="900" y="44">screen_read_display</text>
         <text class="lbl" x="470" y="430">restarts in about 1 ms</text>
         <!-- nodes -->
@@ -166,6 +166,7 @@
           <circle class="dot t" r="6" opacity="0"><animateMotion dur="4s" begin="1.9s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.18;1" calcMode="linear"><mpath href="#e-rb"/></animateMotion><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.18;.19;1" dur="4s" begin="1.9s" repeatCount="indefinite"/></circle>
         </g>
       </svg>
+      <p class="arch-hint" aria-hidden="true">Swipe sideways for the whole diagram.</p>
     </div>
 
     <ol class="steps" id="steps">
@@ -224,6 +225,7 @@
         </video>
         <figcaption><b>Demo film, 113 s.</b> A cover attack, an infotainment hang then crash, a CPU hog, a silent bus, a crash of the checker itself, and the cover attack again with detection only.</figcaption>
       </figure>
+      <div class="proof-side">
       <figure class="p-a reveal">
         <img src="img/shot-overdraw.png" alt="QNX cockpit while the infotainment shows MISBEHAVING: COVERING TOP. The warning strip is intact with the red brake lamp lit." width="1280" height="768" loading="lazy">
         <figcaption><b>Cover attack, blocked.</b> The infotainment tries to cover the strip. The brake lamp stays on the glass.</figcaption>
@@ -232,6 +234,7 @@
         <img src="img/shot-driving.png" alt="QNX cockpit while driving: warning strip on top with ENGINE lit, cluster at 53 km/h in gear 3, navigation and media below." width="1280" height="768" loading="lazy">
         <figcaption><b>Driving.</b> ENGINE lit. The pill counts verified frames and the p99.</figcaption>
       </figure>
+      </div>
     </div>
     <div class="logs">
       <figure class="log reveal">
