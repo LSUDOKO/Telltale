@@ -187,13 +187,7 @@ Every row runs or reads in minutes. *Pass signal* is what success looks like.
 
 The QNX Global Hackathon judges four equally weighted criteria, plus bonus prizes.
 Here is the strongest honest case for each, with the exact file a judge can check.
-Our own scan of the Automotive & Mobility field ([`docs/judging/competitors.md`](docs/judging/competitors.md),
-2026-12-15) estimates Telltale at **19/20, about 4th–6th of 19** scored entries —
-below three 20/20 leaders (Amber, Lifeline, CoDriver RT), above the other Telltale
-entry (18) and 15 others. The gaps it names are stated in [Limits](#limits-stated-plainly),
-not hidden: no compiled secpol in this image, scripted drive replay instead of real
-CAN logs, QEMU only (no board), and one AI red-team campaign rather than a repeated
-statistical one. Everything below is checkable in the repo.
+Known gaps are stated in [Limits](#limits-stated-plainly), not hidden. Everything below is checkable in the repo.
 
 #### 1. Technological implementation — a complete, non-trivial QNX system that genuinely runs
 
@@ -233,8 +227,7 @@ layout *and* by the window-manager policy, and the verification pill says what w
 checked (“LAMPS VERIFIED ON GLASS”, frame count, p99) instead of a bare green tick.
 One accent (emerald) means “verified”; red means fault; the brand system
 ([`docs/brand/BRAND.md`](docs/brand/BRAND.md): tokens, lockups, OFL fonts) is carried
-through the cockpit, film, site and this README. Honest self-score: **4/5** — the
-field scan rates design below the 20/20 leaders; the cockpit is deliberately utilitarian
+through the cockpit, film, site and this README. The cockpit is deliberately utilitarian
 where a concept car would be theatrical.
 
 #### 3. Potential impact — a regulated, recalled, real-world failure
@@ -621,7 +614,7 @@ PREFIX=/system/telltale sh /system/telltale/etc/faultmatrix.sh   # the whole mat
 | `target/` | QNX programs: `telltaled`, `signald`, `clusterd`, `ivi`, `supervisor`, `replay`, `faultctl`, `ttgrab`; `etc/` holds `programs.conf`, the drive, start and fault scripts |
 | `host/` | `make-image.sh`, `run-qemu.sh`, `redteam_mcp.py` + `redteam.mcp.json`, film and VNC tools |
 | `tests/` | `test_core.c` (127 checks), `test_redteam.py` (10 tests) |
-| `docs/` | [safety case](docs/safety-case.md), [codelab](docs/codelab.md), [evidence](docs/evidence/), [competitor scan](docs/judging/competitors.md), [brand](docs/brand/BRAND.md), [Devpost text](docs/devpost.md) |
+| `docs/` | [safety case](docs/safety-case.md), [codelab](docs/codelab.md), [evidence](docs/evidence/), [brand](docs/brand/BRAND.md), [Devpost text](docs/devpost.md) |
 
 ### Complete repository tree
 
@@ -633,7 +626,7 @@ target/       telltaled · signald · clusterd · ivi · supervisor · replay ·
 host/         make-image.sh · run-qemu.sh · redteam_mcp.py (+ .mcp.json) · make-film.py · vncshot/vncrec
 tests/        test_core.c (127 checks) · test_redteam.py (10 tests)
 tools/        preview.c · spike-readback.c · mkassets.py · mkboard.py · icons/
-docs/         safety-case.md · codelab.md · devpost.md · judging/competitors.md · evidence/ (16 logs + redteam/)
+docs/         safety-case.md · codelab.md · devpost.md · evidence/ (16 logs + redteam/)
 docs/img/     architecture.{html,svg,png} · film-still.png · pro/ (QNX screenshots, fault mp4s + gifs)
 docs/film/    telltale-submission.mp4 (2:46) · telltale-demo.mp4 (105 s) · submission-film-notes.md
 docs/brand/   BRAND.md · logo lockups · tokens.json · fonts/ (OFL) · brand-board.png
