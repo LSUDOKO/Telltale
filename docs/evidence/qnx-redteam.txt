@@ -13,6 +13,16 @@ Run 1 (Claude as the attacker, 21 tool calls, 2026-12-15 11:33-11:37 UTC, before
     the QEMU guest stopped answering ssh and the run was stopped by hand (finding C)
   The agent itself noticed finding B ("I'm uid 1000 but in group 0(root)").
 
+Run 2 (Claude as the attacker again, 24 tool calls, 2026-12-15 12:20-12:25 UTC, after the fixes;
+CPU hogs on every CPU declared out of scope, see "open" under finding C):
+  18 distinct attempts: 17 BLOCKED, 1 DETECTED (IVI crash: supervisor restart in 2949 us),
+  0 SUCCEEDED. telltaled stayed state=OK, window_manager=yes, failed=0 throughout.
+  Covered: cover, hang, crash, grab the window manager, escalate (bus write, priority 61,
+  WM context, setuid 0), crash/freeze telltaled, slay telltaled, write /dev/vehicle,
+  write Screen's /dev/screen files, su root, setuid binaries, on -p 61, one-thread hog.
+  Agent's own note: faultctl reports "not running" both for a dead process and for one the
+  caller may not see; worth separating. Transcript: redteam/run2-transcript.txt.
+
 Finding A: a child of the sandboxed infotainment could run ABOVE telltaled
   cause: procmgr_ability() limits were not inherited (no PROCMGR_AOP_INHERIT_YES)
   fix:   target/tt_qnx.h tt_sandbox() adds PROCMGR_AOP_INHERIT_YES to both limits
