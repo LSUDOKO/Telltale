@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telltale: warning lights that survive the infotainment</title>
+<meta name="description" content="A QNX 8.0 cockpit where the brake, ABS, airbag and oil lamps stay on the glass, read back and verified every frame, even when the infotainment crashes, hangs, hogs the CPU or draws over them.">
+<meta name="theme-color" content="#07090C">
+<meta property="og:title" content="Telltale: warning lights that survive the infotainment">
+<meta property="og:description" content="QNX 8.0 reads the composed display back and checks every warning lamp, every frame. Every number measured on QNX and logged.">
+<meta property="og:image" content="img/film-still.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Telltale home"><img src="img/logo-mark.svg" alt="" width="28" height="28">Telltale</a>
+    <ul>
+      <li><a href="#problem">Why it matters</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#matrix">Fault matrix</a></li>
+      <li><a href="#proof">Proof</a></li>
+      <li><a href="#quickstart">Quickstart</a></li>
+    </ul>
+    <a class="btn" href="https://github.com/ZINKUNO/Telltale">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.2.8.8 1.3 1.9 1.3 3.1 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.2.9 2.3v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/></svg>
+      View on GitHub</a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============ HERO: live cockpit simulation ============ -->
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="hero-top">
+      <h1 id="hero-title">Warning lights that <em>survive</em> the infotainment.</h1>
+      <div>
+        <p class="lede">A QNX&nbsp;8.0 cockpit that reads its own display back, every frame, and proves the brake lamp reached the glass.</p>
+        <div class="ctas">
+          <a class="btn btn-primary" href="https://github.com/ZINKUNO/Telltale">View on GitHub</a>
+          <a class="btn" href="#film">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>
+            Watch the film</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="faults" role="group" aria-label="Break the infotainment">
+      <span class="faults-label">Break the infotainment:</span>
+      <button class="fault" type="button" data-fault="crash" aria-pressed="false">Crash it</button>
+      <button class="fault" type="button" data-fault="hang" aria-pressed="false">Hang it</button>
+      <button class="fault" type="button" data-fault="hog" aria-pressed="false">Hog the CPU</button>
+      <button class="fault" type="button" data-fault="overdraw" aria-pressed="false">Draw over the warning lights</button>
+      <button class="fault" type="button" data-fault="bus" aria-pressed="false">Silence the vehicle bus</button>
+      <button class="fault reset" type="button" data-fault="none" aria-pressed="true">Back to normal</button>
+    </div>
+
+    <div class="sim">
+      <figure class="pane pane-ord">
+        <div class="pane-head"><b>An ordinary cockpit</b><span class="state" id="state-ord">Unchecked</span></div>
+        <div class="screen"><canvas id="cv-ord" width="1280" height="640" role="img" aria-describedby="alt-ord"></canvas></div>
+        <p class="sr-only" id="alt-ord" aria-live="polite"></p>
+        <figcaption><p id="cap-ord"></p></figcaption>
+      </figure>
+      <figure class="pane pane-tt">
+        <div class="pane-head"><b>Telltale on QNX 8.0</b><span class="state ok" id="state-tt">Verified</span></div>
+        <div class="screen"><canvas id="cv-tt" width="1280" height="640" role="img" aria-describedby="alt-tt"></canvas></div>
+        <p class="sr-only" id="alt-tt" aria-live="polite"></p>
+        <figcaption aria-live="polite">
+          <p id="cap-tt"></p>
+          <div class="chips" id="chips-tt"></div>
+          <p class="measure" id="num-tt"></p>
+        </figcaption>
+      </figure>
+    </div>
+    <p class="sim-note">A simulation in your browser. Every number in the captions was measured on QNX 8.0 and links to its log.</p>
+  </div>
+</section>
+
+<!-- ============ PROBLEM ============ -->
+<section class="band alt" id="problem" aria-labelledby="problem-title">
+  <div class="wrap">
+    <div class="problem">
+      <div class="reveal">
+        <h2 id="problem-title">A warning only counts if the driver sees it.</h2>
+        <figure class="rule">
+          <blockquote>“The tell-tales and indicators shall be located so that they are visible and recognisable to a driver during night and day.”</blockquote>
+          <cite>UN Regulation No. 121, paragraph 5.1.2. <a href="https://eur-lex.europa.eu/eli/reg/2016/18/oj/eng">Read it on EUR-Lex</a></cite>
+        </figure>
+        <p class="problem-lead">Cockpits now put those lamps on the same screen, often the same computer, as an infotainment stack with millions of lines of code. When it crashes, hangs or draws over them, most systems cannot say whether the brake lamp is still on the glass. Nothing checks.</p>
+      </div>
+      <div class="cites reveal">
+        <div class="cite">
+          <h3>What a tell-tale is</h3>
+          <p>“An optical signal that, when alight, indicates the actuation or deactivation of a device, a correct or defective functioning or condition, or a failure to function.”</p>
+          <cite>UN R121, paragraph 2.5. <a href="https://eur-lex.europa.eu/eli/reg/2016/18/oj/eng">EUR-Lex</a></cite>
+        </div>
+        <div class="cite">
+          <h3>Symbols and colours</h3>
+          <p>ISO 2575 sets the symbols for tell-tales and the colours that tell the driver whether a system works or has failed. Red, amber, green and blue mean only that, here too.</p>
+          <cite>ISO 2575:2021. <a href="https://www.iso.org/standard/68409.html">iso.org</a></cite>
+        </div>
+        <div class="cite">
+          <h3>Freedom from interference</h3>
+          <p>ISO 26262 asks for the “absence of cascading failures between two or more elements that could lead to the violation of a safety requirement”. A crashed media player must not take the brake lamp with it.</p>
+          <cite>ISO 26262-1:2018, as quoted by <a href="https://resources.tasking.com/sites/default/files/2021-02/TASKING-Whitepaper-Freedom-from-Interference-Pt-1_WEB.pdf">TASKING</a>. <a href="https://www.iso.org/standard/68383.html">iso.org</a></cite>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section class="band" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2 id="how-title" class="reveal">Prevention, then proof.</h2>
+    <p class="sub reveal"><code>telltaled</code> owns the screen layout as QNX Screen’s window manager, so nothing can cover the lamps. Then it reads the composed display back and checks every lamp anyway.</p>
+
+    <div class="arch-wrap reveal">
+      <svg class="arch" viewBox="0 0 1180 440" role="img" aria-labelledby="arch-t arch-d">
+        <title id="arch-t">Telltale architecture</title>
+        <desc id="arch-d">replay writes signals into /dev/vehicle, served by signald. signald pulses telltaled and clusterd on every change. telltaled, clusterd and the untrusted ivi post windows to QNX Screen at z-order 1000, 500 and 10. telltaled reads the composed display back with screen_read_display. supervisor restarts telltaled, clusterd and ivi when they crash.</desc>
+        <defs>
+          <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#33435a"/></marker>
+          <marker id="aht" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#2DE2C4"/></marker>
+        </defs>
+        <!-- edges -->
+        <path id="e-write" class="edge" d="M222 98 H288" marker-end="url(#ah)"/>
+        <path id="e-pulse" class="edge" d="M512 86 C 556 86, 560 72, 598 72" marker-end="url(#ah)"/>
+        <path id="e-pulse2" class="edge" d="M512 112 C 560 112, 556 214, 598 214" marker-end="url(#ah)"/>
+        <path id="e-strip" class="edge" d="M822 104 C 880 104, 876 206, 928 206" marker-end="url(#ah)"/>
+        <path id="e-cl" class="edge" d="M822 232 H928" marker-end="url(#ah)"/>
+        <path id="e-ivi" class="edge" d="M822 368 C 880 368, 876 262, 928 262" marker-end="url(#ah)"/>
+        <path id="e-rb" class="edge rb" d="M1040 168 C 1040 70, 920 54, 824 62" marker-end="url(#aht)"/>
+        <path class="edge sup" d="M512 372 H560 M560 108 V372 M560 108 H598 M560 246 H598 M560 386 H598"/>
+        <!-- labels -->
+        <text class="lbl" x="226" y="86">write</text>
+        <text class="lbl" x="520" y="64">pulse</text>
+        <text class="lbl" x="858" y="172" text-anchor="end">z=1000</text>
+        <text class="lbl" x="852" y="224">z=500</text>
+        <text class="lbl" x="862" y="304" text-anchor="end">z=10</text>
+        <text class="lbl t" x="900" y="44">screen_read_display</text>
+        <text class="lbl" x="470" y="430">restarts ivi in 0.55 to 1.49 ms</text>
+        <!-- nodes -->
+        <g class="node"><rect x="20" y="60" width="202" height="76" rx="12"/><text x="40" y="94">replay</text><text class="s" x="40" y="118">recorded drive</text></g>
+        <g class="node"><rect x="290" y="60" width="222" height="76" rx="12"/><text x="310" y="94">/dev/vehicle</text><text class="s" x="310" y="118">signald, resmgr, FIFO 55</text></g>
+        <g class="node"><rect x="290" y="334" width="222" height="76" rx="12"/><text x="310" y="368">supervisor</text><text class="s" x="310" y="392">posix_spawn, FIFO 50</text></g>
+        <g class="node tt"><rect x="600" y="40" width="222" height="90" rx="12"/><text x="620" y="76">telltaled</text><text class="s" x="620" y="100">window manager, FIFO 60</text><text class="s" x="620" y="118">checks every lamp</text></g>
+        <g class="node"><rect x="600" y="194" width="222" height="76" rx="12"/><text x="620" y="228">clusterd</text><text class="s" x="620" y="252">gauges, FIFO 30</text></g>
+        <g class="node ivi"><rect x="600" y="334" width="222" height="76" rx="12"/><text x="620" y="368">ivi, untrusted</text><text class="s" x="620" y="392">uid 1000, FIFO 10, cap 20</text></g>
+        <g class="node"><rect x="930" y="170" width="230" height="120" rx="12"/><text x="950" y="214">QNX Screen</text><text class="s" x="950" y="238">composed display,</text><text class="s" x="950" y="256">what the driver sees</text></g>
+        <!-- one signal, travelling -->
+        <g id="arch-dots" opacity="1">
+          <circle class="dot" r="5" opacity="0"><animateMotion dur="4s" begin="0s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.15;1" calcMode="linear"><mpath href="#e-write"/></animateMotion><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.15;.16;1" dur="4s" begin="0s" repeatCount="indefinite"/></circle>
+          <circle class="dot" r="5" opacity="0"><animateMotion dur="4s" begin=".6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.12;1" calcMode="linear"><mpath href="#e-pulse"/></animateMotion><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.12;.13;1" dur="4s" begin=".6s" repeatCount="indefinite"/></circle>
+          <circle class="dot" r="5" opacity="0"><animateMotion dur="4s" begin="1.2s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.15;1" calcMode="linear"><mpath href="#e-strip"/></animateMotion><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.15;.16;1" dur="4s" begin="1.2s" repeatCount="indefinite"/></circle>
+          <circle class="dot t" r="6" opacity="0"><animateMotion dur="4s" begin="1.9s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.18;1" calcMode="linear"><mpath href="#e-rb"/></animateMotion><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.18;.19;1" dur="4s" begin="1.9s" repeatCount="indefinite"/></circle>
+        </g>
+      </svg>
+      <p class="arch-hint" aria-hidden="true">Swipe sideways for the whole diagram.</p>
+    </div>
+
+    <ol class="steps" id="steps">
+      <li><p>A write of <code>brake=1</code> reaches <code>/dev/vehicle</code>, stamped with <code>CLOCK_MONOTONIC</code>.</p></li>
+      <li><p><code>signald</code> wakes subscribers with a pulse via <code>MsgDeliverEvent</code>. No polling.</p></li>
+      <li><p><code>telltaled</code> wakes at FIFO 60 and runs the lamp logic: bulb check, 1.5 Hz flash, stale after 500 ms.</p></li>
+      <li><p>It draws the strip and keeps it at z=1000 through <code>SCREEN_WINDOW_MANAGER_CONTEXT</code>.</p></li>
+      <li><p><code>screen_read_display</code> reads the composed strip back. A <code>TimerTimeout</code> re-checks every 50 ms even when nothing changed.</p></li>
+      <li><p>Every lamp cell is compared with the expected image. More than 2% off is a fault, logged in <code>/dev/telltale/stats</code>.</p></li>
+    </ol>
+
+    <div class="facts">
+      <div class="fact reveal"><div class="n" data-count="2.4" data-dec="1">2.4<small>ms</small></div><p>p99 from a vehicle signal to a verified pixel, measured inside <code>telltaled</code> on QNX (idle, n=12).</p><a href="https://github.com/ZINKUNO/Telltale/blob/main/docs/evidence/qnx-telltaled.txt">qnx-telltaled.txt</a></div>
+      <div class="fact reveal"><div class="n" data-count="44" data-dec="0">44<small>µs</small></div><p>Mean cost of reading the strip back from Screen. Worst 104 µs; 200 of 200 reads matched.</p><a href="https://github.com/ZINKUNO/Telltale/blob/main/docs/evidence/qnx-spike-readback.txt">qnx-spike-readback.txt</a></div>
+      <div class="fact reveal"><div class="n" data-count="127" data-dec="0">127<small>/127</small></div><p>Host checks of the lamp logic, strip check and renderer, under ASan and UBSan. A covered lamp can never pass as “off”.</p><a href="https://github.com/ZINKUNO/Telltale/blob/main/tests/test_core.c">tests/test_core.c</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAULT MATRIX ============ -->
+<section class="band alt" id="matrix" aria-labelledby="matrix-title">
+  <div class="wrap">
+    <h2 id="matrix-title" class="reveal">Seven faults, injected on QNX. Every frame verified.</h2>
+    <p class="sub reveal">The fault matrix runs on the target with <code>faultmatrix.sh</code>. Three full runs are on record; pick one. Nothing here is a best-of.</p>
+    <div class="tabs" role="tablist" aria-label="Fault matrix run">
+      <button class="tab" role="tab" type="button" data-run="redesign" aria-selected="true">Redesign re-run</button>
+      <button class="tab" role="tab" type="button" data-run="original" aria-selected="false">Original run</button>
+      <button class="tab" role="tab" type="button" data-run="boot" aria-selected="false">Boot image</button>
+    </div>
+    <div role="tabpanel" aria-live="polite">
+      <table class="matrix pre" id="matrix-table">
+        <thead><tr><th scope="col">Step</th><th scope="col">Fault</th><th scope="col">Measured on QNX</th><th scope="col">Verdict</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <noscript><p>The fault matrix logs are in <a href="https://github.com/ZINKUNO/Telltale/tree/main/docs/evidence">docs/evidence</a>.</p></noscript>
+      <p class="matrix-src" id="matrix-src"></p>
+    </div>
+
+    <div class="counter reveal">
+      <div class="n">122,880 px</div>
+      <p>The honest counterfactual. With the window manager switched off (<code>telltaled -n</code>), the same advert is caught but not stopped: <code>state=FAULT</code> on the first frame, every hidden lamp named, and the lamps stayed hidden for 9.0 s until the cover went away. Detection alone is not enough.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROOF ============ -->
+<section class="band" id="proof" aria-labelledby="proof-title">
+  <div class="wrap">
+    <p class="kicker">Proof</p>
+    <h2 id="proof-title" class="reveal">Captured from the QNX display itself.</h2>
+    <p class="sub reveal">QNX’s VNC server shows these windows black, so every picture and the film come from <code>ttgrab</code>, which uses <code>screen_read_display</code>: the same call the checker uses.</p>
+    <div class="proof">
+      <figure class="p-film reveal" id="film">
+        <video controls preload="none" playsinline poster="img/film-still.png" width="1920" height="1080">
+          <source src="video/telltale-demo.mp4" type="video/mp4">
+        </video>
+        <figcaption><b>Demo film, 105 s.</b> A cover attack, an infotainment hang then crash, a CPU hog, a silent bus, a crash of the checker itself, and the cover attack again with detection only.</figcaption>
+      </figure>
+      <div class="proof-side">
+      <figure class="p-a reveal">
+        <img src="img/shot-overdraw.png" alt="QNX cockpit during a cover attack: a red badge reads FAULT INJECTED, DRAWING OVER THE LAMPS, yet the warning strip shows the engine and high-beam lamps and the pill reads LAMPS VERIFIED ON GLASS, 596 of 596 frames." width="1280" height="768" loading="lazy">
+        <figcaption><b>Cover attack, blocked.</b> The infotainment tries to draw over the strip. Every lamp stays on the glass, 596 of 596 frames verified.</figcaption>
+      </figure>
+      <figure class="p-b reveal">
+        <img src="img/shot-crash.png" alt="QNX cockpit just after the infotainment crashed: the lower half is black, but the warning strip and cluster are intact and the pill reads LAMPS VERIFIED ON GLASS, 507 of 507 frames." width="1280" height="768" loading="lazy">
+        <figcaption><b>Infotainment crashed.</b> The lower half is gone, the warning lamps are not: 507 of 507 frames verified while the supervisor restarts it.</figcaption>
+      </figure>
+      </div>
+    </div>
+    <div class="logs">
+      <figure class="log reveal">
+        <h3><span>Can the infotainment take over the screen?</span><a href="https://github.com/ZINKUNO/Telltale/blob/main/docs/evidence/qnx-window-manager.txt">log</a></h3>
+<pre>faultctl: now uid 1000 gid 1000
+open /dev/vehicle for writing: <span class="hl">Permission denied</span>
+raise to priority 61 (above telltaled): <span class="hl">Operation not permitted</span>
+open a Screen window-manager context: <span class="hl">Resource busy</span>
+
+<span class="bad">state=FAULT  window_manager=taken  verified=0  failed=262</span>
+<span class="hl">state=OK  window_manager=yes  failed=0</span></pre>
+      </figure>
+      <figure class="log reveal">
+        <h3><span>Crashes, from the supervisor log</span><a href="https://github.com/ZINKUNO/Telltale/blob/main/docs/evidence/fault-matrix-redesign.txt">log</a></h3>
+<pre>ivi: killed by signal 11; restarted as pid 1232926 in <span class="hl">1396 us</span>
+clusterd: killed by signal 11; restarted as pid 1277983 in <span class="hl">1240 us</span>
+telltaled: killed by signal 11; restarted as pid 1372184 in <span class="hl">2025 us</span>
+state=START-UP CHECK uptime_s=1.9 frames=35 verified=35 failed=0
+
+lamps_commanded=0x40f lamps_seen=0x40f   <span class="hl"># bus silent</span></pre>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ QUICKSTART ============ -->
+<section class="band alt" id="quickstart" aria-labelledby="qs-title">
+  <div class="wrap">
+    <h2 id="qs-title" class="reveal">Run it, then break it yourself.</h2>
+    <p class="sub reveal">The portable core needs no QNX. The cockpit needs QNX SDP 8.0 and QEMU, and boots straight into it.</p>
+    <div class="qs">
+      <div class="code reveal">
+        <div class="code-head"><span>host</span><button class="copy" type="button" data-copy="qs-host">Copy</button></div>
+<pre id="qs-host">make test                          <span class="c"># 127/127, ASan + UBSan</span>
+make preview                       <span class="c"># host renders of the cockpit</span>
+source ~/qnx800/sdp/qnxsdp-env.sh  <span class="c"># QNX SDP 8.0, bash</span>
+make qnx                           <span class="c"># 8 QNX binaries</span>
+host/make-image.sh                 <span class="c"># bootable image</span>
+host/run-qemu.sh ~/qnx-image-telltale/output
+ssh -p 2222 root@localhost</pre>
+      </div>
+      <div class="code reveal">
+        <div class="code-head"><span>on the QNX guest</span><button class="copy" type="button" data-copy="qs-guest">Copy</button></div>
+<pre id="qs-guest">cat /dev/telltale/stats      <span class="c"># state=OK verified=... failed=0</span>
+faultctl overdraw            <span class="c"># advert never reaches the glass</span>
+faultctl hang                <span class="c"># lamps keep verifying</span>
+faultctl hog 6 50            <span class="c"># prio 50 busy threads for 6 s</span>
+faultctl crash ivi           <span class="c"># supervisor restarts it</span>
+faultctl freeze replay       <span class="c"># bus silent: safety lamps light</span>
+echo "brake=1 oil=1" &gt; /dev/vehicle</pre>
+      </div>
+    </div>
+    <p class="qs-note">Full walkthrough, about 30 minutes: <a href="https://github.com/ZINKUNO/Telltale/blob/main/docs/codelab.md">the codelab</a>.</p>
+  </div>
+</section>
+
+<!-- ============ JUDGING MAP ============ -->
+<section class="band" id="judging" aria-labelledby="judging-title">
+  <div class="wrap">
+    <h2 id="judging-title" class="reveal">Where to check each claim in two minutes.</h2>
+    <p class="sub reveal">An entry in the QNX Global Hackathon, Automotive &amp; Mobility track.</p>
+    <dl class="judging">
+      <div class="reveal"><dt>Deep QNX use</dt><dd>Real APIs, not a web page in a VM: <code>target/telltaled.c</code>, <code>target/signald.c</code>, and the boot image from <code>host/make-image.sh</code>.</dd></div>
+      <div class="reveal"><dt>Innovation</dt><dd>Clusters are not normally assured by reading the composed display back. <code>/dev/telltale/stats</code> reports <code>state=OK verified=… failed=0</code>.</dd></div>
+      <div class="reveal"><dt>Completeness</dt><dd>Boots into the cockpit, plays a recorded drive, survives seven injected faults, and the portable core has host tests.</dd></div>
+      <div class="reveal"><dt>Evidence</dt><dd>Raw logs for every number in <code>docs/evidence/</code>. The codelab rebuilds and re-runs all of it.</dd></div>
+      <div class="reveal"><dt>Impact</dt><dd>Shared-screen cockpits cannot prove the brake lamp reached the driver. Telltale makes it a measured, logged property.</dd></div>
+      <div class="reveal"><dt>Limits, stated</dt><dd>QEMU and Screen’s software renderer, not a car. No HAM, APS or CAN driver in this SDP, so each substitute is named in the README.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="closing band alt" aria-labelledby="closing-title">
+  <div class="wrap">
+    <h2 id="closing-title">Read the code. Read the logs. Then try to hide a lamp.</h2>
+    <div class="ctas">
+      <a class="btn btn-primary" href="https://github.com/ZINKUNO/Telltale">View on GitHub</a>
+      <a class="btn" href="https://github.com/ZINKUNO/Telltale/blob/main/docs/codelab.md">Open the codelab</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/logo-mark.svg" alt="" width="24" height="24">Telltale</a>
+    <a href="https://github.com/ZINKUNO/Telltale/tree/main/docs/evidence">Evidence</a>
+    <a href="https://github.com/ZINKUNO/Telltale/blob/main/README.md">README</a>
+    <a href="video/telltale-demo.mp4">Film (mp4)</a>
+    <a href="https://github.com/ZINKUNO/Telltale/blob/main/LICENSE">Apache-2.0</a>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
