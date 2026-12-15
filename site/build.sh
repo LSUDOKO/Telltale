@@ -11,7 +11,7 @@ cp site/index.html site/style.css site/app.js "$out/"
 cp site/fonts/* "$out/fonts/"
 cp docs/brand/logo-mark.svg docs/brand/favicon.svg "$out/img/"
 cp docs/img/film-still.png "$out/img/"
-cp docs/film/telltale-demo.mp4 "$out/video/"
+cp docs/film/telltale-demo.mp4 docs/film/telltale-submission.mp4 "$out/video/"
 
 # shot <served name> <pro file> [fallback in docs/img]
 shot() {

@@ -4,7 +4,7 @@
 **Tagline:** Warning lights that survive the infotainment: QNX 8.0 checks the real pixels, and an AI agent tries to make them lie.
 **Track:** Automotive & Mobility
 **Repo:** https://github.com/ZINKUNO/Telltale
-**Video:** https://youtu.be/REPLACE_WITH_VIDEO_ID (file: `docs/film/telltale-demo.mp4`; upload to YouTube and paste the link here)
+**Video:** https://youtu.be/REPLACE_WITH_VIDEO_ID (file: `docs/film/telltale-submission.mp4`, 2:46; upload to YouTube and paste the link here)
 **Artwork:** `docs/brand/logo.svg` · gallery: `docs/img/pro/qnx-cockpit-startup.png`, `qnx-cockpit-driving.png`, `qnx-overdraw-blocked.png`, `qnx-ivi-crash.png`, `qnx-hog.png`, `docs/img/architecture.png`
 
 ## One line
