@@ -61,7 +61,7 @@ int main(int argc, char **argv)
         }
         screen_buffer_t b;
         struct tt_buf tb = scr_buffer(&s, &b);
-        tt_ivi_render(&tb, frame++, (enum tt_ivi_mode)mode, mode == IVI_OVERDRAW ? "MISBEHAVING: COVERING TOP" : "");
+        tt_ivi_render(&tb, frame++, (enum tt_ivi_mode)mode, mode == IVI_OVERDRAW ? "FAULT INJECTED \xc2\xb7 DRAWING OVER THE LAMPS" : "");
         scr_post(&s, b);
         usleep(33000);
     }

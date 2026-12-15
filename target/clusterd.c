@@ -12,26 +12,24 @@
 
 #define PULSE_SIGNAL (_PULSE_CODE_MINAVAIL + 1)
 
-static void read_status(char *out, size_t cap)
+/* the warning-light check figures, from /dev/telltale/stats */
+static void read_status(struct tt_cluster_view *v)
 {
     char buf[4096];
     int fd = open(TT_STATS_PATH, O_RDONLY);
-    if (fd < 0) { snprintf(out, cap, "WARNING LIGHTS: NO CHECKER"); return; }
+    if (fd < 0) return;                       /* v->stats stays 0: no checker */
     ssize_t n = read(fd, buf, sizeof buf - 1);
     close(fd);
-    if (n <= 0) { snprintf(out, cap, "WARNING LIGHTS: ?"); return; }
+    if (n <= 0) return;
     buf[n] = 0;
-    char state[32] = "?";
-    unsigned long long ver = 0, fr = 0, dem = 0;
-    unsigned p99 = 0;
     char *l;
-    if ((l = strstr(buf, "state="))) sscanf(l, "state=%31[^\n]", state);
-    if ((l = strstr(buf, "verified="))) sscanf(l, "verified=%llu", &ver);
-    if ((l = strstr(buf, "frames="))) sscanf(l, "frames=%llu", &fr);
-    if ((l = strstr(buf, "demotions="))) sscanf(l, "demotions=%llu", &dem);
-    if ((l = strstr(buf, "latency_us_p99="))) sscanf(l, "latency_us_p99=%u", &p99);
-    snprintf(out, cap, "WARNING LIGHTS %s  CHECKED %llu/%llu  P99 %u.%u MS  BLOCKED %llu", state, ver, fr,
-             p99 / 1000, (p99 % 1000) / 100, dem);
+    snprintf(v->state, sizeof v->state, "?");
+    if ((l = strstr(buf, "state="))) sscanf(l, "state=%23[^\n]", v->state);
+    if ((l = strstr(buf, "verified="))) sscanf(l, "verified=%llu", &v->verified);
+    if ((l = strstr(buf, "frames="))) sscanf(l, "frames=%llu", &v->frames);
+    if ((l = strstr(buf, "demotions="))) sscanf(l, "demotions=%llu", &v->blocked);
+    if ((l = strstr(buf, "latency_us_p99="))) sscanf(l, "latency_us_p99=%u", &v->p99_us);
+    v->stats = 1;
 }
 
 int main(int argc, char **argv)
@@ -76,7 +74,7 @@ int main(int argc, char **argv)
         v.gear = (int)snap.v.s[SIG_GEAR].value;
         v.ignition = snap.v.s[SIG_IGNITION].value >= 1;
         v.frame = frame++;
-        read_status(v.status, sizeof v.status);
+        read_status(&v);
         screen_buffer_t b;
         struct tt_buf tb = scr_buffer(&s, &b);
         tt_cluster_render(&tb, &v);
