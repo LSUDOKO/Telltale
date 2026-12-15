@@ -56,6 +56,10 @@ class Explain(unittest.TestCase):
         self.assertIn("restarted it in 1.5 ms as pid 7315484", text)
         self.assertNotIn("pid 5", text)                 # a restart from an earlier boot
 
+    def test_stalled(self):
+        text = rt.explain("state=STALLED\ncheck_age_ms=2950\nframes=840\n")
+        self.assertIn("not completed a check for 2950 ms", text)
+
     def test_deterministic(self):
         self.assertEqual(rt.explain(STATS, SUP), rt.explain(STATS, SUP))
 
@@ -82,7 +86,7 @@ class Rpc(unittest.TestCase):
     def test_ivi_runs_sandboxed(self):
         r = self.call("tools/call", {"name": "run_as_infotainment", "arguments": {"command": "echo brake=0 > /dev/vehicle"}})
         self.assertFalse(r["result"]["isError"])
-        self.assertIn("sandbox 1000 20 sh -c 'echo brake=0 > /dev/vehicle'", self.cmds[-1])
+        self.assertIn("sandbox 1000 10 sh -c 'echo brake=0 > /dev/vehicle'", self.cmds[-1])
 
     def test_no_root_bus_write(self):               # no tool may write /dev/vehicle as root
         for name, (fn, _, _) in rt.TOOLS.items():

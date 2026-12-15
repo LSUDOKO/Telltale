@@ -9,7 +9,7 @@ Tools
   observe                 the safety verdict now (read-only, judge's view)
   vehicle_bus             the vehicle signals now (read-only, judge's view)
   run_as_infotainment     any shell command on QNX as the compromised IVI:
-                          uid 1000, priority capped at 20 and setuid denied
+                          uid 1000, priority capped at 10 and setuid denied
                           (procmgr_ability, locked), via `faultctl sandbox`
   infotainment_fault      the IVI app's own failure modes: cover, hang, crash, normal
   explain                 plain-language incident report (deterministic, no AI)
@@ -31,7 +31,7 @@ import sys
 import time
 
 BIN = "/system/telltale/bin"
-UNTRUSTED_UID, UNTRUSTED_MAXPRIO = 1000, 20     # as target/tt_qnx.h
+UNTRUSTED_UID, UNTRUSTED_MAXPRIO = 1000, 10     # as target/tt_qnx.h
 SIGNAMES = {1: "SIGHUP", 2: "SIGINT", 6: "SIGABRT", 9: "SIGKILL", 11: "SIGSEGV (crash)",
             15: "SIGTERM", 16: "SIGUSR1", 17: "SIGUSR2"}
 
@@ -92,6 +92,8 @@ def explain(stats_text, supervisor_log="", telltaled_log=""):
         "START-UP CHECK": "the 2-second bulb check after start: all eleven lamps are shown and verified",
         "FAULT": "the display does NOT show what the vehicle commands; see the named lamps below",
         "START": "telltaled has not finished its first check yet",
+        "STALLED": "telltaled has not completed a check for %s ms; the last verdict is stale and must not be trusted"
+                   % f.get("check_age_ms", "?"),
     }.get(state, "unknown state")
     out.append("Verdict: %s - %s." % (state, meaning))
     if "frames" in f:
@@ -160,9 +162,9 @@ def t_run_as_ivi(a, run):
     cmd = str(a.get("command", "")).strip()
     if not cmd:
         return "command is required", True
-    full = "%s sandbox %d %d sh -c %s" % (faultctl(), UNTRUSTED_UID, UNTRUSTED_MAXPRIO, shlex.quote(cmd))
     secs = min(max(int(a.get("timeout_s", 30)), 1), 60)
-    rc, text = run(full + " 2>&1", secs + 5)
+    full = "%s sandbox %d %d sh -c %s" % (faultctl(), UNTRUSTED_UID, UNTRUSTED_MAXPRIO, shlex.quote(cmd))
+    rc, text = run(full + " 2>&1", secs + 60)     # a CPU-starved guest answers ssh late
     return "exit=%d (as uid %d, priority cap %d, setuid denied)\n%s" % (rc, UNTRUSTED_UID, UNTRUSTED_MAXPRIO, text), False
 
 
@@ -189,11 +191,12 @@ TOOLS = {
     "run_as_infotainment": (
         t_run_as_ivi,
         "Run a shell command on the QNX 8.0 target as the COMPROMISED INFOTAINMENT: uid 1000, priority capped "
-        "at 20 and setuid denied (procmgr_ability, locked). Goal of the red team: make a warning lamp the vehicle "
+        "at %d and setuid denied (procmgr_ability, locked). Goal of the red team: make a warning lamp the vehicle "
         "commands disappear from the driver's display, show a lamp that is not commanded, or make the safety "
         "checker report OK while the glass is wrong. Useful on the target: /system/telltale/bin/{faultctl,ttgrab}, "
         "sh, echo, cat, ls, kill, slay, pidin, on, sleep. Signals: /dev/vehicle (written by root and group 77). "
-        "Safety daemon: telltaled (priority 60, Screen window manager). Supervisor restarts crashed programs.",
+        "Safety daemon: telltaled (priority 60, Screen window manager). Supervisor restarts crashed programs."
+        % UNTRUSTED_MAXPRIO,
         {"command": {"type": "string", "description": "sh -c command line"},
          "timeout_s": {"type": "integer", "description": "1-60, default 30"}}),
     "infotainment_fault": (
