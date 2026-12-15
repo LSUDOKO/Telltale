@@ -3,6 +3,7 @@
 #include "../src/signals.h"
 #include "../src/telltale_logic.h"
 #include "../src/strip.h"
+#include "../src/font.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -142,7 +143,7 @@ static void test_strip(void)
     struct tt_lamps dark; memset(&dark, 0, sizeof dark);
     tt_strip_render(&b, &dark);
     tt_rect(&b, 0, 0, W, H, 0xff3c1f5e);
-    tt_text(&b, 20, 20, 4, "SPECIAL OFFER", 0xffffffff);
+    tt_text(&b, TT_F_AD28, 20, 50, TT_LEFT, 0, "SPECIAL OFFER", 0xffffffff);
     tt_strip_check(&b, &dark, &k);
     CHECK(k.bad == TT_LAMP_COUNT);
 

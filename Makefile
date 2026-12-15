@@ -7,7 +7,7 @@
 
 CC      ?= cc
 CFLAGS  ?= -O2 -g -Wall -Wextra -std=c11 -D_DEFAULT_SOURCE
-CORE    := src/signals.c src/telltale_logic.c src/raster.c src/strip.c src/cockpit.c
+CORE    := src/signals.c src/telltale_logic.c src/raster.c src/font.c src/strip.c src/cockpit.c
 
 QCC     := qcc -Vgcc_ntox86_64
 QFLAGS  := -O2 -g -Wall -Wextra -std=gnu11 -D_QNX_SOURCE

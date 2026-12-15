@@ -30,7 +30,8 @@ static void save(const struct tt_buf *b, const char *dir, const char *name)
     printf("%s\n", path);
 }
 
-static void scene(const char *dir, const char *name, uint32_t mask, enum tt_ivi_mode m, double speed, const char *status)
+static void scene(const char *dir, const char *name, uint32_t mask, enum tt_ivi_mode m, double speed,
+                  const char *state, unsigned long long ver, unsigned long long fr, unsigned frame)
 {
     int W = 1280, H = 768;
     struct tt_layout L; tt_layout(W, H, &L);
@@ -38,9 +39,13 @@ static void scene(const char *dir, const char *name, uint32_t mask, enum tt_ivi_
     struct tt_buf F = { full, W, H, W };
     struct tt_buf C = { clus, L.clus_w, L.clus_h, L.clus_w };
     struct tt_buf S = { strip, L.strip_w, L.strip_h, L.strip_w };
-    tt_ivi_render(&F, 120, m == IVI_OVERDRAW ? IVI_NORMAL : m, "");
-    struct tt_cluster_view v = { speed, speed * 38, speed > 0 ? 4 : 0, 1, "", 0 };
-    snprintf(v.status, sizeof v.status, "%s", status);
+    tt_ivi_render(&F, frame, m == IVI_OVERDRAW ? IVI_NORMAL : m, m == IVI_OVERDRAW ? "FAULT INJECTED \xc2\xb7 DRAWING OVER THE LAMPS" : "");
+    struct tt_cluster_view v;
+    memset(&v, 0, sizeof v);
+    v.speed = speed; v.rpm = speed * 31; v.gear = speed > 0 ? 4 : 0; v.ignition = state != 0;
+    v.stats = state && *state;
+    if (state) snprintf(v.state, sizeof v.state, "%s", state);
+    v.verified = ver; v.frames = fr; v.p99_us = 2400;
     tt_cluster_render(&C, &v);
     blit(&F, &C, L.clus_x, L.clus_y);
     struct tt_lamps lamps; memset(&lamps, 0, sizeof lamps);
@@ -49,8 +54,7 @@ static void scene(const char *dir, const char *name, uint32_t mask, enum tt_ivi_
     blit(&F, &S, L.strip_x, L.strip_y);
     if (m == IVI_OVERDRAW) {                 /* the bad app on top of everything */
         struct tt_buf T = { full, W, H / 8, W };
-        tt_vgrad(&T, 0, 0, W, H / 8, 0xffd81159u, 0xff8f0f3fu);
-        tt_text_c(&T, W / 2, H / 16 - 14, 4, "SPECIAL OFFER! TAP HERE", 0xffffffffu);
+        tt_ivi_advert(&T, H / 8);
     }
     save(&F, dir, name);
 }
@@ -58,8 +62,10 @@ static void scene(const char *dir, const char *name, uint32_t mask, enum tt_ivi_
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : ".";
-    scene(dir, "all-lamps", (1u << TT_LAMP_COUNT) - 1, IVI_NORMAL, 0, "START-UP CHECK");
-    scene(dir, "driving", (1u << TT_BRAKE) | (1u << TT_TURN_L), IVI_NORMAL, 88, "TELLTALE OK  VERIFIED 18432/18432 FRAMES");
-    scene(dir, "overdraw", (1u << TT_BRAKE), IVI_OVERDRAW, 88, "OVERDRAW SEEN");
+    scene(dir, "all-lamps", (1u << TT_LAMP_COUNT) - 1, IVI_NORMAL, 0, "START-UP CHECK", 35, 35, 0);
+    scene(dir, "driving", (1u << TT_BRAKE) | (1u << TT_TURN_L), IVI_NORMAL, 88, "OK", 18432, 18432, 900);
+    scene(dir, "overdraw", (1u << TT_BRAKE), IVI_OVERDRAW, 88, "OK", 18491, 18491, 1500);
+    scene(dir, "fault", (1u << TT_OIL), IVI_NORMAL, 64, "FAULT", 52, 2429, 300);
+    scene(dir, "ignition-off", 0, IVI_NORMAL, 0, 0, 0, 0, 0);
     return 0;
 }

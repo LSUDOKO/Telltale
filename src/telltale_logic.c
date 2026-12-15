@@ -25,9 +25,9 @@ const struct tt_lamp_info *tt_lamp_info(int lamp)
 uint32_t tt_color_rgba(enum tt_color c)
 {
     switch (c) {
-    case TT_RED:   return 0xffe8202a;
-    case TT_AMBER: return 0xffffa400;
-    case TT_GREEN: return 0xff22d45a;
+    case TT_RED:   return 0xffff3b30;   /* ISO 2575 red */
+    case TT_AMBER: return 0xffffb000;
+    case TT_GREEN: return 0xff2bd96b;
     case TT_BLUE:  return 0xff2f7bff;
     }
     return 0xffffffff;

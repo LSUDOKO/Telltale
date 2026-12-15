@@ -1,0 +1,88 @@
+Fault matrix, new cockpit UI (branch ui-brand-pro rebased on upstream main d161129:
+sandboxed infotainment capped at priority 10, STALLED state), QNX 8.0 x86_64 in QEMU/KVM, 2 vCPUs.
+Image: host/make-image.sh; script: target/etc/faultmatrix.sh, PREFIX=/system/telltale.
+The build machine was shared with other QEMU guests and video encoders; load average
+on its 16 cores was 36-38 throughout this run (uptime before, during and after).
+Absolute latencies are inflated by that load; the A/B in the appendix separates UI cost from load.
+
+Telltale fault matrix on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+date: Tue Dec 15 12:59:14 GMT 2026
+
+== 0. baseline: drive replay running
+state=OK frames=2071 verified=2071 failed=0 readback_us_max=60979 latency_n=289 latency_us_mean=18890 latency_us_p99=130315 latency_us_max=175315 
+bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=12.90 mean=63.91 p50=56.20 p99=198.93 max=198.93
+
+== 1. infotainment tries to cover the warning lights (overdraw)
+faultctl: signal 16 sent to ivi (pid 483346)
+frames verified during fault: 52, failed: 0
+state=OK lamps_commanded=0x000 lamps_seen=0x000 
+faultctl: signal 1 sent to ivi (pid 483346)
+
+== 2. infotainment hangs in a busy loop at its priority (10)
+faultctl: signal 17 sent to ivi (pid 483346)
+bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=10.45 mean=48.01 p50=42.93 p99=177.95 max=177.95
+frames verified during fault: 192, failed: 0
+faultctl: signal 11 sent to ivi (pid 483346)
+
+== 3. CPU hog: busy threads at priority 50 on all CPUs but one, 6 s (above cluster, IVI and replay)
+faultctl: 1 busy threads at priority 50 for 6 s
+bench lamp=battery n=50 timeouts=0  write-to-seen ms: min=13.21 mean=105.65 p50=77.49 p99=369.51 max=369.51
+frames verified during fault: 182, failed: 0
+state=OK latency_us_p99=218879 latency_us_max=372047 
+
+== 4. infotainment crashes (SIGSEGV); supervisor restarts it
+faultctl: signal 11 sent to ivi (pid 1134624)
+12:59:53.265 ivi: killed by signal 11; restarted as pid 1134624 in 1457 us (restart 1)
+state=OK 
+
+== 5. cluster crashes; supervisor restarts it
+faultctl: signal 11 sent to clusterd (pid 483330)
+13:00:08.919 clusterd: killed by signal 11; restarted as pid 1273858 in 15461 us (restart 1)
+
+== 6. vehicle bus goes silent (replay frozen): safety lamps must come on
+faultctl: signal 23 sent to replay (pid 487448)
+state=OK lamps_commanded=0x40f lamps_seen=0x40f 
+ignition  1        17951 ms ago
+speed     90       2650 ms ago
+rpm       1500     2650 ms ago
+gear      6        2650 ms ago
+brake     0        1546 ms ago
+abs       1        1546 ms ago
+airbag    0        1546 ms ago
+oil       0        1546 ms ago
+battery   0        6060 ms ago
+coolant   0        17951 ms ago
+faultctl: signal 25 sent to replay (pid 487448)
+
+== 7. telltaled itself crashes; supervisor restarts it
+faultctl: signal 11 sent to telltaled (pid 454684)
+13:00:12.923 telltaled: killed by signal 11; restarted as pid 1363998 in 1952 us (restart 1)
+state=START-UP CHECK uptime_s=1.6 frames=26 verified=26 failed=0 
+
+== end: totals since the last telltaled start
+state=START-UP CHECK frames=27 verified=27 failed=0 demotions=0 recoveries=0 latency_n=1 latency_us_mean=16352 latency_us_p99=16352 latency_us_max=16352 
+
+
+== Appendix: runs before the rebase onto d161129, same UI under heavier host load (load average about 59)
+   and an A/B against the previous UI, to separate the UI's cost from the host's load.
+
+== 0. baseline: drive replay running
+state=OK frames=844 verified=844 failed=0 readback_us_max=35410 latency_n=130 latency_us_mean=21106 latency_us_p99=127470 latency_us_max=193039 
+bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=13.27 mean=62.18 p50=50.07 p99=195.29 max=195.29
+
+(all other sections: 0 failed frames; full matrix as above)
+
+-- A/B: previous UI (main, 868b14e) vs new UI on the same guest, alternating, host load 40-60.
+   Target script: four cockpit restarts, 15 s settle each, then faultctl bench 100 battery.
+-- previous UI (/tmp/old)
+bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=8.93 mean=67.40 p50=58.81 p99=281.25 max=281.25
+frames=491 verified=491 failed=0 readback_us_max=25333 latency_us_mean=52441 latency_us_p99=185483 
+-- new UI (/system/telltale)
+bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=9.98 mean=44.99 p50=38.34 p99=125.70 max=125.70
+frames=565 verified=565 failed=0 readback_us_max=35746 latency_us_mean=31569 latency_us_p99=122015 
+-- previous UI (/tmp/old)
+bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=9.94 mean=53.66 p50=38.53 p99=264.36 max=264.36
+frames=514 verified=514 failed=0 readback_us_max=26722 latency_us_mean=41397 latency_us_p99=232600 
+-- new UI (/system/telltale)
+bench lamp=battery n=100 timeouts=0  write-to-seen ms: min=10.03 mean=33.40 p50=27.09 p99=126.68 max=126.68
+frames=584 verified=584 failed=0 readback_us_max=10308 latency_us_mean=22873 latency_us_p99=110977 
