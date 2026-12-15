@@ -62,7 +62,7 @@ Telltale the safety daemon `telltaled`:
 - [Architecture](#architecture) — live Mermaid diagrams + layer/process tables
 - [QNX-specific technologies, and why](#qnx-specific-technologies-and-why) — every claim mapped to its API and function
 - [Features in depth](#features-in-depth) · [Wire formats & timing model](#wire-formats--timing-model)
-- [Judging criteria → proof](#judging-criteria--proof) + [judge's verification checklist](#judges-verification-checklist)
+- [Judging criteria → proof](#judging-criteria--proof) + [how Telltale fits each criterion, in detail](#how-telltale-fits-each-judging-criterion--in-detail) + [judge's verification checklist](#judges-verification-checklist)
 - [AI red team](#ai-red-team) · [Safety case](#safety-case) · [Quickstart](#quickstart)
 - [Repository](#repository) · [complete tree](#complete-repository-tree) · [Troubleshooting](#troubleshooting) · [Limits, stated plainly](#limits-stated-plainly) · [Submission checklist](#submission-checklist) · [Licence](#licence)
 
@@ -80,6 +80,18 @@ open [fault-matrix watching steps](#see-it-work-step-by-step). Full build/run: [
 Demo film (105 s, no narration): [`docs/film/telltale-demo.mp4`](docs/film/telltale-demo.mp4), recorded from the
 QNX display itself with `ttgrab` (the same `screen_read_display()` call the checker
 uses).
+
+The film alternates **blueprint explanation** (drawn, white line on cyanotype — it can
+never be confused with the product) and **real QNX footage**, exactly like this README.
+First the problem, drawn: one screen, one computer, warning lights sharing glass with
+millions of lines of infotainment code:
+
+![From the film, drawn in blueprint: one screen and one computer shared between the warning lights, the cluster and an infotainment with millions of lines of code](docs/img/pro/film-problem.gif)
+
+Then the real thing — the cockpit booting for real in QEMU, terminal on the left,
+QNX Screen on the right:
+
+![From the film, real footage: the QNX guest booting in QEMU on the left; on the right, the composed QNX Screen display waking up](docs/img/pro/film-boot.gif)
 
 1. The cockpit boots with all eleven lamps lit for the 2 s bulb check, then drives.
 2. The infotainment raises an advert over the lamps. It never reaches the glass;
@@ -111,6 +123,12 @@ The film's order, with the exact command for each beat. Host commands on the lef
 the real QNX 8.0 display (captured with `ttgrab`, the same `screen_read_display()`
 call the checker uses) on the right. Full tested walkthrough with expected output:
 [`docs/codelab.md`](docs/codelab.md).
+
+![From the film, real footage: faultctl overdraw typed in the guest terminal on the left; on the QNX Screen display on the right, the lamps stay verified while the infotainment tries to draw over them](docs/img/pro/film-attack.gif)
+
+*The attack beat from the film (`docs/film/submission-film-notes.md`): one continuous
+take on QNX 8.0, cut only on its commands — left, the command; right, the composed
+display read back on the guest at the same moment.*
 
 | Step | Host/guest command | What the QNX display shows |
 |---|---|---|
@@ -164,6 +182,118 @@ Every row runs or reads in minutes. *Pass signal* is what success looks like.
 | Potential impact | read [`docs/safety-case.md`](docs/safety-case.md) §1 and §4 | recalls + UN R121/FMVSS 101/ISO 2575 requirements tied to eleven hazards, each mapped to mechanism + evidence |
 | Innovation & AI | `python3 host/redteam_mcp.py explain` (target on :2222) | plain-language incident report from live stats; run transcripts in `docs/evidence/redteam/` |
 | Completeness | `ls docs/evidence/` | 16 evidence logs incl. two full fault matrices, red-team run 1+2 transcripts, 4,287 s soak with 0 failures |
+
+### How Telltale fits each judging criterion — in detail
+
+The QNX Global Hackathon judges four equally weighted criteria, plus bonus prizes.
+Here is the strongest honest case for each, with the exact file a judge can check.
+Our own scan of the Automotive & Mobility field ([`docs/judging/competitors.md`](docs/judging/competitors.md),
+2026-12-15) estimates Telltale at **19/20, about 4th–6th of 19** scored entries —
+below three 20/20 leaders (Amber, Lifeline, CoDriver RT), above the other Telltale
+entry (18) and 15 others. The gaps it names are stated in [Limits](#limits-stated-plainly),
+not hidden: no compiled secpol in this image, scripted drive replay instead of real
+CAN logs, QEMU only (no board), and one AI red-team campaign rather than a repeated
+statistical one. Everything below is checkable in the repo.
+
+#### 1. Technological implementation — a complete, non-trivial QNX system that genuinely runs
+
+This criterion asks how well the project is built and how effectively it uses QNX 8.0.
+Telltale is not a demo app with a QNX badge: it is **five cooperating QNX processes**
+(`signald`, `telltaled`, `clusterd`, `ivi`, `supervisor`, plus `replay`/`faultctl`)
+built with `qcc` from SDP 8.0 into a bootable image (`host/make-image.sh`) that boots
+straight into the cockpit in QEMU — the same image the fault matrices ran on
+([`fault-matrix-boot-image.txt`](docs/evidence/fault-matrix-boot-image.txt)).
+
+- **Screen as a safety mechanism, not just a display:** `telltaled` is Screen's
+  *window manager* (`SCREEN_WINDOW_MANAGER_CONTEXT`), so it decides every window's
+  z-order/position and an infotainment raise-request never reaches the glass — then it
+  *proves* it every frame with `screen_read_display()`, including that a commanded-dark
+  lamp is visibly dark (`target/telltaled.c: screen_setup/check/arrange`,
+  `src/strip.c: tt_strip_check`). The window-manager-off control run shows the
+  detection-only baseline honestly: `FAULT`, 122,880 px differ, every hidden lamp named.
+- **Kernel-enforced trust boundaries:** `/dev/vehicle` is a resource manager at mode
+  `0660` with devctl snapshot/subscribe and pulses on change (`target/signald.c`);
+  `/dev/telltale/stats` is a second resource manager on its own thread, so a starved
+  checker reports `STALLED` + `check_age_ms` instead of a stale `OK`.
+- **Real-time discipline:** fixed `SCHED_FIFO` priorities (`telltaled` 60 > `signald` 55 >
+  `supervisor` 50 > `clusterd` 30 > `ivi` ≤10, compositor at 15), `mlockall()`, pulses +
+  `TimerTimeout(50 ms)` re-checks, and next-edge wakeups from the lamp logic.
+- **Measured, not asserted:** two full fault-matrix runs kept as raw logs (original +
+  redesign: baseline signal→verified-pixel mean 4658 µs/p99 17753 µs; overdraw 59 frames
+  verified 0 failed; hang 195/0; hog 174/0; si­lent-bus lamps 0x40f/0x40f), a 68,963-frame
+  soak with 0 failures, and µs-scale supervisor restarts (1396/1240/2025 µs). Host logic:
+  127/127 checks under ASan+UBSan plus 10 MCP-server tests, in CI on every push.
+
+#### 2. Design — a complete product experience, legible at a glance
+
+The criterion asks for a coherent product, not a proof of concept. Every lamp carries
+**both its ISO 2575 icon and its printed name** (colour-blind-safe, legible in
+peripheral vision), the strip is visually separated from cluster and infotainment by
+layout *and* by the window-manager policy, and the verification pill says what was
+checked (“LAMPS VERIFIED ON GLASS”, frame count, p99) instead of a bare green tick.
+One accent (emerald) means “verified”; red means fault; the brand system
+([`docs/brand/BRAND.md`](docs/brand/BRAND.md): tokens, lockups, OFL fonts) is carried
+through the cockpit, film, site and this README. Honest self-score: **4/5** — the
+field scan rates design below the 20/20 leaders; the cockpit is deliberately utilitarian
+where a concept car would be theatrical.
+
+#### 3. Potential impact — a regulated, recalled, real-world failure
+
+Warning-light visibility is not a metaphor: UN R121, FMVSS 101 and ISO 2575 *require*
+these telltales, and NHTSA recalls (Kia EV9 — 14,162 vehicles; Jeep Wrangler/Gladiator
+— ~32,863; Ford Maverick Hybrid — 62,813; Fisker Ocean) show clusters going blank with
+nothing noticing ([safety case §1](docs/safety-case.md)). As cockpits consolidate onto
+one screen and one computer, “can the infotainment hide the brake lamp?” becomes a
+certification question (ISO 26262 freedom from interference between ASIL and QM
+software on shared hardware). Telltale is a credible, specific answer: a small safety
+daemon that owns the layout, verifies the composed pixels, and fails loudly — and it
+shows *why QNX*: microkernel process isolation (a crash is a ~1 ms restart, not a
+reboot), fixed priorities that bound the untrusted side below the compositor, a
+resource-manager bus whose permissions the kernel enforces, and Screen window-manager
+semantics that make prevention (not just detection) possible. A production version is
+a hardenable pattern — the safety case maps eleven hazards to mechanism + evidence so a
+reviewer can see exactly what would still need secpol/hardware to certify.
+
+#### 4. Innovation & AI creativity — the AI is the adversary, and it won rounds
+
+Most entries use AI to *help* (assistance, generation). Telltale uses AI to **attack a
+safety system**: `host/redteam_mcp.py` gives any MCP client a compromised
+infotainment's exact powers (shell as uid 1000, no groups, priority capped, setuid
+denied) plus a read-only verdict view and an `explain` incident report. Claude's first
+campaign could not cover the lamps — but found **three real weaknesses**: non-inherited
+priority limits (a child at priority 61, above the checker), root's supplementary
+group 0 surviving `setuid`, and both-CPU spinning at cap 20 starving Screen's
+compositor while stats still said `OK` for ~3 s. All three were fixed
+(`PROCMGR_AOP_INHERIT_YES`, `tt_drop_to()` before exec, cap 10 + `STALLED`) and
+re-tested on target; re-testing the fix surfaced a fourth finding (D: the group fix
+had silently dropped the real IVI's cap — now fork→limit→drop→exec, fail-closed).
+Run 2: **18 distinct attempts, 17 blocked, 1 detected, 0 succeeded, `failed=0`
+throughout** — full transcripts in [`docs/evidence/redteam/`](docs/evidence/redteam/).
+Two further ideas are genuinely non-obvious in this field: **prevention + proof**
+(own the window manager *and* read the glass back, vs. the other Telltale entry's
+detect-and-safe-layer at 18/20) and a **verdict with an age** (`check_age_ms`/`STALLED`).
+
+#### Bonus prizes this fits
+
+- **Best use of QNX-specific technologies:** nearly every mechanism is a QNX idiom used
+  for its designed purpose — window-manager context, display read-back, two resource
+  managers, pulses + `TimerTimeout`, `SCHED_FIFO` + `mlockall`, `procmgr_ability`,
+  `posix_spawn` supervision, Screen z-order policy — each mapped to file/function in
+  [QNX-specific technologies, and why](#qnx-specific-technologies-and-why).
+- **Best Codelab:** [`docs/codelab.md`](docs/codelab.md) rebuilds and re-runs everything
+  with the expected output of each step (host tests → QNX build/image → watch the checker
+  → attack it → sandbox → AI red team).
+
+**Really built with QNX SDP 8.0** — the film's licence card is this screenshot (real
+myQNX licence, serial/user blurred), the same environment that built every binary in
+`build/x86_64/` and every evidence log:
+
+![myQNX Licence Manager: QNX SDP 8.0 developer licence, deployed — the licence Telltale was built and run under (serial number and account blurred)](docs/img/pro/qnx-licence.png)
+
+![From the film, drawn test sheet: soak 68,963/68,963 verified; AI red team 18 attempts — 17 blocked, 1 detected, 0 succeeded, each row ticked in the checker's red pencil](docs/img/pro/film-test-sheet.gif)
+
+*The film's closing test sheet: every figure ticked there comes from `docs/evidence/`
+(soak, red-team run 2, fault matrix) — the same logs in [Results](#results-on-qnx-80).*
 
 ## Results on QNX 8.0
 
@@ -556,7 +686,7 @@ site/         launch site (build script + wrangler.jsonc) · .github/workflows/c
 - [x] CI green on every push/PR: `make test` + `make preview` (`.github/workflows/ci.yml`)
 - [x] Safety case tying hazards to UN R121 / ISO 2575 / FMVSS 101 / ISO 26262: [`docs/safety-case.md`](docs/safety-case.md)
 - [x] Landing site live via `site/` + `wrangler.jsonc`
-- [ ] Upload film to YouTube and paste the link in `docs/devpost.md` (still `REPLACE_WITH_VIDEO_ID`) before **15 Dec 2026, 2:00 PM ET**
+- [x] Film on YouTube: [youtu.be/Mw6h7kmhPSQ](https://youtu.be/Mw6h7kmhPSQ) (also linked in `docs/devpost.md`)
 
 ## Licence
 
