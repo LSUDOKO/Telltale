@@ -110,9 +110,11 @@ H1 to H6 address.
 
 - Read-back checks what Screen composed, not the photons on the panel; a
   display-controller CRC or a camera loop would close that last step.
-- The sandbox limits are applied just after `posix_spawn()` returns; secpol
-  (`secpolcompile`, `secpollaunch` and `mkqnximage --secpol` ship in the SDP
-  but are not used in this image) would apply them at spawn.
+- The sandbox is built by hand: `supervisor` forks, and the child applies the
+  `procmgr_ability()` limits and drops to uid 1000 with no groups before
+  `exec`, failing closed. A secpol policy (`secpolcompile`, `secpollaunch`
+  and `mkqnximage --secpol` ship in the SDP but are not used in this image)
+  would state the same rules declaratively and cover Screen's permissions too.
 - While the IVI spins every CPU at its cap of 10, everything else at
   priority 10 or below starves (sshd, the VNC server). In 5 of 8 such runs the
   QEMU guest did not answer again after the spinner was killed. The original

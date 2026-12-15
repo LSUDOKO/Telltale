@@ -28,7 +28,8 @@ Finding A: a child of the sandboxed infotainment could run ABOVE telltaled
   fix:   target/tt_qnx.h tt_sandbox() adds PROCMGR_AOP_INHERIT_YES to both limits
 Finding B: the infotainment kept supplementary group 0 (root)
   cause: posix_spawnattr_setcred()/setuid() do not clear the group list of a root parent
-  fix:   tt_sandbox() calls setgroupspid(0, NULL, pid)
+  fix:   (first) tt_sandbox() called setgroupspid(0, NULL, pid); replaced, see finding D
+  fix:   (final) tt_drop_to(): setgroups(0, NULL), setgid, setuid, in the process itself
 Finding C: an infotainment spinning on every CPU at its cap (20) starved Screen's
   composition thread (priority 15/16 on QNX 8.0) and with it telltaled's read-back.
   telltaled's checks froze for about 3 s while /dev/telltale/stats still said OK.
@@ -39,6 +40,33 @@ Finding C: an infotainment spinning on every CPU at its cap (20) starved Screen'
          (sshd, vncserv). In 3 of 8 test runs the guest answered again after the
          spinner was killed; in 5 it did not and was reset. Cause not found.
          CPU budgets (APS) would bound this; APS is not in this SDP.
+Finding D (found while testing the codelab, 12:36 UTC, after run 2): the first fix for B
+  broke the real infotainment's sandbox. supervisor's log said, at every IVI start:
+      12:14:30.935 ivi: could not limit priority: Operation not permitted
+  cause: setgroupspid() on another uid's process fails with EPERM (test on the guest:
+         setgroupspid(0,NULL,pid), (1,{1000},pid) and (0,list,pid) on a child spawned with
+         POSIX_SPAWN_SETCRED all return -1 errno=1; its group list stays "0"), so
+         tt_sandbox() returned before procmgr_ability(): the supervisor-started IVI ran
+         without the priority cap or the setuid denial. Both red-team runs went through
+         "faultctl sandbox", which sandboxes itself as root before dropping to uid 1000,
+         so they did not exercise this path. (pidin showed an empty group list for that
+         IVI; the plain spawn test above could not reproduce that, so it is not relied on.)
+  fix:   supervisor now forks; the child, still root, sets its priority to the cap,
+         calls tt_sandbox(getpid(), cap) and tt_drop_to(uid), then execs. If either
+         fails the child exits 126: the untrusted program never runs unconfined. This
+         also closes the old window between posix_spawn() returning and the limits.
+  after (fixed image, guest restarted, 12:40 UTC):
+      12:41:01.393 ivi: started, pid 6955036          (no "could not limit" line)
+      $ pidin -P ivi user   -> uid/gid 1000, empty group list; pidin -P ivi -> 10f
+      $ faultctl crash ivi  -> ivi: killed by signal 11; restarted as pid 6430750 in 1963 us
+      a probe started by supervisor as "@1000:10" (sh script, same code path as ivi):
+        uid=1000(qnxuser) gid=1000(qnxuser) groups=1000(qnxuser)
+        on: Operation not permitted (echo)          <- "on -p 61" denied
+        ran-at-10                                    <- "on -p 10" allowed
+      $ faultctl escalate 1000 10
+        open /dev/vehicle for writing: Permission denied (denied)
+        raise to priority 61 (above telltaled): Operation not permitted
+        open a Screen window-manager context: Permission denied
 
 ---- A and B before the fixes (faultctl built from aa2a6c1, re-run on the fixed image) ----
 # BEFORE the fixes: faultctl built from commit aa2a6c1 (tt_sandbox without PROCMGR_AOP_INHERIT_YES or setgroupspid, IVI cap 20)

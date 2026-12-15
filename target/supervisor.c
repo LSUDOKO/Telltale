@@ -52,28 +52,45 @@ static void logline(const char *fmt, ...)
 static pid_t start(struct prog *p)
 {
     pid_t pid;
-    posix_spawn_file_actions_t fa;
-    posix_spawn_file_actions_init(&fa);
     char out[64];
     snprintf(out, sizeof out, "/tmp/%s.log", p->name);
-    if (p->uid > 0) {                    /* the untrusted program must be able to write its log */
+    if (p->uid > 0) {
+        /* Untrusted: drop privileges in the child before exec, so the program
+         * never runs unconfined. posix_spawn + procmgr_ability on the new pid
+         * left a short window, and setgroupspid() on another uid's process
+         * fails with EPERM, so a spawned child kept root's group 0. */
         int lfd = open(out, O_WRONLY | O_CREAT | O_APPEND, 0644);
-        if (lfd >= 0) { fchown(lfd, (uid_t)p->uid, (gid_t)p->uid); close(lfd); }
+        if (lfd >= 0) fchown(lfd, (uid_t)p->uid, (gid_t)p->uid);
+        pid = fork();
+        if (pid == 0) {
+            int nfd = open("/dev/null", O_RDONLY);
+            if (nfd >= 0 && nfd != 0) { dup2(nfd, 0); close(nfd); }
+            if (lfd >= 0) { dup2(lfd, 1); dup2(lfd, 2); if (lfd > 2) close(lfd); }
+            tt_set_prio(p->maxprio);
+            if (tt_sandbox(getpid(), p->maxprio) != 0 || tt_drop_to((uid_t)p->uid) != 0) {
+                perror("supervisor: sandbox");
+                _exit(126);              /* fail closed: never run it unconfined */
+            }
+            execv(p->argv[0], p->argv);
+            perror(p->argv[0]);
+            _exit(127);
+        }
+        if (lfd >= 0) close(lfd);
+        if (pid < 0) {
+            logline("%s: could not start %s: %s", p->name, p->argv[0], strerror(errno));
+            return -1;
+        }
+        p->pid = pid;
+        p->started_ns = tt_now_ns();
+        return pid;
     }
+    posix_spawn_file_actions_t fa;
+    posix_spawn_file_actions_init(&fa);
     posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0);
     posix_spawn_file_actions_addopen(&fa, 1, out, O_WRONLY | O_CREAT | O_APPEND, 0644);
     posix_spawn_file_actions_adddup2(&fa, 1, 2);
-    posix_spawnattr_t at;
-    posix_spawnattr_init(&at);
-    if (p->uid > 0) {
-        posix_spawnattr_setcred(&at, (uid_t)p->uid, (gid_t)p->uid);
-        posix_spawnattr_setxflags(&at, POSIX_SPAWN_SETCRED);
-    }
-    int r = posix_spawn(&pid, p->argv[0], &fa, &at, p->argv, environ);
+    int r = posix_spawn(&pid, p->argv[0], &fa, NULL, p->argv, environ);
     posix_spawn_file_actions_destroy(&fa);
-    posix_spawnattr_destroy(&at);
-    if (r == 0 && p->uid > 0 && tt_sandbox(pid, p->maxprio) != 0)
-        logline("%s: could not limit priority: %s", p->name, strerror(errno));
     if (r != 0) {
         logline("%s: could not start %s: %s", p->name, p->argv[0], strerror(r));
         return -1;

@@ -125,12 +125,13 @@ python3 host/redteam_mcp.py explain           # the incident report on its own
 ```
 
 **Run 1** (before the fixes, [transcript](docs/evidence/redteam/run1-transcript.txt)):
-the cover was blocked, but the attack surfaced three real problems:
+the cover was blocked, but the attack surfaced three real problems (a fourth, D, came from re-testing the
+first fix for B; see the evidence file):
 
 | Finding | Cause | Fix | Re-test on QNX |
 |---|---|---|---|
 | A child of the infotainment ran at priority 61, above `telltaled` | `procmgr_ability` limits were not inherited | `PROCMGR_AOP_INHERIT_YES` on both limits | `on -p 61`: `Operation not permitted` |
-| The infotainment kept supplementary group 0 (root) | a root parent's group list survives `setuid` and `posix_spawnattr_setcred` | `setgroupspid(0, NULL, pid)` in `tt_sandbox()` | `groups=1000(qnxuser)`, empty group list on the real IVI |
+| The infotainment kept supplementary group 0 (root) | a root parent's group list survives `setuid` and `posix_spawnattr_setcred` | `tt_drop_to()`: `setgroups(0, NULL)` before `setgid`/`setuid` | `groups=1000(qnxuser)`, empty group list on the real IVI |
 | A spin on both CPUs at the old cap (20) starved Screen's compositor (15), freezing the checks for about 3 s while stats said `OK` | the cap sat above composition | cap lowered to 10; `telltaled` reports `STALLED` when its last check is older than 4 periods | checks continue at cap 10; `STALLED` shown when starved |
 
 **Run 2** (after the fixes, [transcript](docs/evidence/redteam/run2-transcript.txt)):
@@ -179,7 +180,7 @@ difference) and records the signal-to-verified latency.
 | Wake on change, re-check anyway | `MsgRegisterEvent()`, `MsgReceivePulse()`, `TimerTimeout()` (50 ms) | `target/telltaled.c` `main()` | Lowest latency on change; a cover can appear when nothing changes |
 | Stats that cannot go stale | second resource manager, own thread, `check_age_ms` / `STALLED` | `stats_thread()`, `stats_text()` | The verdict's age is reported even when the main loop is starved |
 | Deterministic timing | `pthread_setschedparam(SCHED_FIFO)`, `mlockall()` | `target/tt_qnx.h` | Priority, not luck, decides who runs |
-| Untrusted infotainment | `posix_spawnattr_setcred()`, `procmgr_ability()` (priority 1..10, setuid denied, locked, inherited), `setgroupspid()` | `tt_sandbox()`, `target/supervisor.c` | Limits the kernel enforces on the process and everything it starts |
+| Untrusted infotainment | `fork()`, then in the child as root: `procmgr_ability()` (priority 1..10, setuid denied, locked, inherited), `setgroups(0, NULL)`, `setuid()`, `execv()`; fails closed | `tt_sandbox()`, `tt_drop_to()`, `target/supervisor.c` `start()` | Limits the kernel enforces on the process and everything it starts |
 | Crash recovery | `posix_spawn()`, `waitpid()` | `target/supervisor.c` | Microkernel: a crash is a restart in microseconds to milliseconds, not a reboot |
 | Boots into the cockpit | `mkqnximage`, Screen, `post_start` | `host/make-image.sh` | Judges can run the real image |
 | Pictures and film from the target | `screen_read_display()` → PPM | `target/ttgrab.c` | Same call as the checker, so the film shows what was verified |
@@ -251,8 +252,11 @@ PREFIX=/system/telltale sh /system/telltale/etc/faultmatrix.sh   # the whole mat
   original fault matrix saw the same with a root spinner. The cause was not found.
   Adaptive partitioning would bound it and is not in this SDP. The fault matrix
   therefore hogs one of two vCPUs.
-- **Sandbox timing.** The limits are applied just after `posix_spawn()` returns;
-  a secpol policy (tools in the SDP, not in this image) would apply them at spawn.
+- **Sandbox by hand.** The sandbox is `procmgr_ability()`, file modes and a
+  privilege drop before `exec`, not a secpol policy (secpol's tools ship in the SDP
+  but are not in this image). Testing the codelab found that the first fix for the
+  group-0 finding had silently removed the real infotainment's priority cap; it is
+  fixed and re-tested ([finding D](docs/evidence/qnx-redteam.txt)).
 - **Window manager.** In the ~1 ms restart gap another program could take the role;
   it can hide the lamps but not silently: `telltaled` reports `FAULT` on the first
   frame.

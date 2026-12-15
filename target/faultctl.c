@@ -164,7 +164,7 @@ int main(int argc, char **argv)
         uid_t uid = (uid_t)atoi(argv[2]);
         /* the same limits supervisor puts on the infotainment ("@uid:10") */
         if (argc > 3 && tt_sandbox(getpid(), atoi(argv[3])) != 0) perror("procmgr_ability");
-        if (setgid((gid_t)uid) != 0 || setuid(uid) != 0) { perror("setuid"); return 1; }
+        if (tt_drop_to(uid) != 0) { perror("setuid"); return 1; }
         printf("faultctl: now uid %d gid %d\n", (int)getuid(), (int)getgid());
         int fd = open(TT_VEHICLE_PATH, O_WRONLY), denied = 0;
         if (fd < 0) { printf("open %s for writing: %s (denied)\n", TT_VEHICLE_PATH, strerror(errno)); denied++; }
@@ -190,14 +190,14 @@ int main(int argc, char **argv)
     if (!strcmp(c, "sandbox") && argc > 4) {
         uid_t uid = (uid_t)atoi(argv[2]);
         if (tt_sandbox(getpid(), atoi(argv[3])) != 0) { perror("procmgr_ability"); return 1; }
-        if (setgid((gid_t)uid) != 0 || setuid(uid) != 0) { perror("setuid"); return 1; }
+        if (tt_drop_to(uid) != 0) { perror("setuid"); return 1; }
         execvp(argv[4], argv + 4);
         perror(argv[4]);
         return 127;
     }
     if (!strcmp(c, "grabwm") && argc > 3) {
         uid_t uid = (uid_t)atoi(argv[2]);
-        if (setgid((gid_t)uid) != 0 || setuid(uid) != 0) { perror("setuid"); return 1; }
+        if (tt_drop_to(uid) != 0) { perror("setuid"); return 1; }
         screen_context_t ctx;
         if (screen_create_context(&ctx, SCREEN_WINDOW_MANAGER_CONTEXT) != 0) {
             printf("faultctl: window-manager context as uid %d: %s\n", (int)uid, strerror(errno));
