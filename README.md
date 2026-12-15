@@ -73,6 +73,8 @@ open [fault-matrix watching steps](#see-it-work-step-by-step). Full build/run: [
 
 [![Demo film](docs/img/film-still.png)](docs/film/telltale-demo.mp4)
 
+**▶ Watch on YouTube: https://youtu.be/Mw6h7kmhPSQ**
+
 **Submission film (2:46, narrated):** [`docs/film/telltale-submission.mp4`](docs/film/telltale-submission.mp4): the problem drawn in blueprint, then the real QNX 8.0 boot, the five mechanisms with real commands, every attack on the real target, and the test sheet. Notes on what is real and what is drawn: [`docs/film/submission-film-notes.md`](docs/film/submission-film-notes.md).
 
 Demo film (105 s, no narration): [`docs/film/telltale-demo.mp4`](docs/film/telltale-demo.mp4), recorded from the
