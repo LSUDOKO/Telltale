@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telltale · Architecture</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;background:#05080F;color:#EEF4FB;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:3rem 2rem}
+.frame{max-width:1200px;width:100%}
+.eyebrow{font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:#8494AB;margin-bottom:.5rem}
+h1{font-size:clamp(1.4rem,2.2vw + .7rem,1.9rem);font-weight:700;letter-spacing:-.01em;margin-bottom:1.5rem}
+.scroll{overflow-x:auto}
+svg{width:100%;min-width:1080px;display:block}
+</style>
+</head>
+<body>
+<div class="frame">
+<p class="eyebrow">Architecture · Telltale</p>
+<h1>How a warning light is kept honest on QNX 8.0</h1>
+<div class="scroll">
+<svg viewBox="0 0 1080 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+  <title id="architecture-title">Telltale on QNX 8.0: how a warning light is kept honest</title>
+  <desc id="architecture-desc">Vehicle signals flow through signald to telltaled, which owns Screen's window-manager role, draws the warning lights above the untrusted infotainment and reads the composed display back to verify every lamp; an AI red team attacks as the infotainment through an MCP server.</desc>
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="rgba(238,244,251,0.08)"/></pattern>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8494AB"/></marker>
+    <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#38BDF8"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#05080F"/>
+  <rect width="100%" height="100%" fill="url(#dots)" opacity="0.6"/>
+  <!-- zones -->
+  <rect x="24" y="72" width="1032" height="344" rx="8" fill="rgba(238,244,251,0.02)" stroke="rgba(238,244,251,0.14)" stroke-width="0.8"/>
+  <rect x="40" y="76" width="150" height="12" rx="2" fill="#05080F"/>
+  <text x="115" y="85" fill="#8494AB" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.14em">QNX 8.0 TARGET · QEMU</text>
+  <rect x="240" y="288" width="168" height="112" rx="8" fill="rgba(255,46,77,0.03)" stroke="rgba(238,244,251,0.14)" stroke-width="0.8" stroke-dasharray="4,3"/>
+  <rect x="250" y="292" width="148" height="12" rx="2" fill="#05080F"/>
+  <text x="324" y="301" fill="#8494AB" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.14em">UNTRUSTED · NO GROUPS</text>
+  <!-- arrows -->
+  <line x1="176" y1="144" x2="256" y2="144" stroke="#8494AB" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <line x1="392" y1="144" x2="472" y2="144" stroke="#8494AB" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <line x1="608" y1="132" x2="688" y2="132" stroke="#8494AB" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <line x1="688" y1="156" x2="608" y2="156" stroke="#38BDF8" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+  <line x1="824" y1="144" x2="904" y2="144" stroke="#8494AB" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M 392,336 H 432 Q 440,336 440,328 V 268 Q 440,260 448,260 H 732 Q 740,260 740,252 V 176" fill="none" stroke="#8494AB" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M 540,176 V 252 a 8,8 0 0,0 0,16 V 320" fill="none" stroke="#8494AB" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <line x1="324" y1="448" x2="324" y2="384" stroke="#8494AB" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <!-- labels -->
+  <rect x="193.1" y="126" width="45.8" height="12" rx="2" fill="#05080F"/>
+  <text x="216" y="135" fill="#8494AB" font-size="8" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">SIGNALS</text>
+  <rect x="414.5" y="126" width="35.0" height="12" rx="2" fill="#05080F"/>
+  <text x="432" y="135" fill="#8494AB" font-size="8" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PULSE</text>
+  <rect x="611.6" y="114" width="72.8" height="12" rx="2" fill="#05080F"/>
+  <text x="648" y="123" fill="#8494AB" font-size="8" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">LAMPS Z=1000</text>
+  <rect x="619.7" y="162" width="56.6" height="12" rx="2" fill="#05080F"/>
+  <text x="648" y="171" fill="#38BDF8" font-size="8" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">READ-BACK</text>
+  <rect x="841.1" y="126" width="45.8" height="12" rx="2" fill="#05080F"/>
+  <text x="864" y="135" fill="#8494AB" font-size="8" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">COMPOSE</text>
+  <rect x="595.5" y="242" width="89.0" height="12" rx="2" fill="#05080F"/>
+  <text x="640" y="251" fill="#8494AB" font-size="8" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">IVI WINDOW Z=10</text>
+  <rect x="552.5" y="290" width="35.0" height="12" rx="2" fill="#05080F"/>
+  <text x="570" y="299" fill="#8494AB" font-size="8" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STATS</text>
+  <rect x="341.7" y="416" width="56.6" height="12" rx="2" fill="#05080F"/>
+  <text x="370" y="425" fill="#8494AB" font-size="8" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MCP · SSH</text>
+
+  <!-- nodes -->
+  <rect x="40" y="112" width="136" height="64" rx="6" fill="#05080F"/>
+  <rect x="40" y="112" width="136" height="64" rx="6" fill="#0E1A2E" stroke="#243650" stroke-width="1"/>
+  <rect x="48" y="120" width="27" height="12" rx="2" fill="none" stroke="#8494AB" stroke-opacity="0.6" stroke-width="0.8"/>
+  <text x="61.5" y="129" fill="#8494AB" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">BUS</text>
+  <text x="108.0" y="150" fill="#EEF4FB" font-size="12" font-weight="600" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Vehicle bus</text>
+  <text x="108.0" y="165" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">replay · drive log</text>
+  <rect x="256" y="112" width="136" height="64" rx="6" fill="#05080F"/>
+  <rect x="256" y="112" width="136" height="64" rx="6" fill="#0E1A2E" stroke="#243650" stroke-width="1"/>
+  <rect x="264" y="120" width="42" height="12" rx="2" fill="none" stroke="#8494AB" stroke-opacity="0.6" stroke-width="0.8"/>
+  <text x="285.0" y="129" fill="#8494AB" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">RESMGR</text>
+  <text x="324.0" y="150" fill="#EEF4FB" font-size="12" font-weight="600" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" text-anchor="middle">signald</text>
+  <text x="324.0" y="165" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">/dev/vehicle · 0660</text>
+  <rect x="472" y="112" width="136" height="64" rx="6" fill="#05080F"/>
+  <rect x="472" y="112" width="136" height="64" rx="6" fill="rgba(56,189,248,0.10)" stroke="#38BDF8" stroke-width="1.4"/>
+  <rect x="480" y="120" width="42" height="12" rx="2" fill="none" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="0.8"/>
+  <text x="501.0" y="129" fill="#38BDF8" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">SAFETY</text>
+  <text x="540.0" y="150" fill="#EEF4FB" font-size="12" font-weight="600" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" text-anchor="middle">telltaled</text>
+  <text x="540.0" y="165" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">FIFO 60 · window mgr</text>
+  <rect x="688" y="112" width="136" height="64" rx="6" fill="#05080F"/>
+  <rect x="688" y="112" width="136" height="64" rx="6" fill="#0E1A2E" stroke="#243650" stroke-width="1"/>
+  <rect x="696" y="120" width="27" height="12" rx="2" fill="none" stroke="#8494AB" stroke-opacity="0.6" stroke-width="0.8"/>
+  <text x="709.5" y="129" fill="#8494AB" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">GFX</text>
+  <text x="756.0" y="150" fill="#EEF4FB" font-size="12" font-weight="600" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Screen</text>
+  <text x="756.0" y="165" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">compose · read_display</text>
+  <rect x="904" y="112" width="136" height="64" rx="6" fill="#05080F"/>
+  <rect x="904" y="112" width="136" height="64" rx="6" fill="#0E1A2E" stroke="#243650" stroke-width="1"/>
+  <rect x="912" y="120" width="37" height="12" rx="2" fill="none" stroke="#8494AB" stroke-opacity="0.6" stroke-width="0.8"/>
+  <text x="930.5" y="129" fill="#8494AB" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">GLASS</text>
+  <text x="972.0" y="150" fill="#EEF4FB" font-size="12" font-weight="600" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Display</text>
+  <text x="972.0" y="165" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">every lamp verified</text>
+  <rect x="40" y="320" width="136" height="64" rx="6" fill="#05080F"/>
+  <rect x="40" y="320" width="136" height="64" rx="6" fill="#0E1A2E" stroke="#243650" stroke-width="1"/>
+  <rect x="48" y="328" width="32" height="12" rx="2" fill="none" stroke="#8494AB" stroke-opacity="0.6" stroke-width="0.8"/>
+  <text x="64.0" y="337" fill="#8494AB" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PROC</text>
+  <text x="108.0" y="358" fill="#EEF4FB" font-size="12" font-weight="600" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" text-anchor="middle">supervisor</text>
+  <text x="108.0" y="373" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">spawn · restart in µs</text>
+  <rect x="256" y="320" width="136" height="64" rx="6" fill="#05080F"/>
+  <rect x="256" y="320" width="136" height="64" rx="6" fill="#0E1A2E" stroke="#243650" stroke-width="1"/>
+  <rect x="264" y="328" width="22" height="12" rx="2" fill="none" stroke="#8494AB" stroke-opacity="0.6" stroke-width="0.8"/>
+  <text x="275.0" y="337" fill="#8494AB" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">QM</text>
+  <text x="324.0" y="358" fill="#EEF4FB" font-size="12" font-weight="600" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Infotainment</text>
+  <text x="324.0" y="373" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">uid 1000 · prio ≤ 10</text>
+  <rect x="472" y="320" width="136" height="64" rx="6" fill="#05080F"/>
+  <rect x="472" y="320" width="136" height="64" rx="6" fill="#0E1A2E" stroke="#243650" stroke-width="1"/>
+  <rect x="480" y="328" width="27" height="12" rx="2" fill="none" stroke="#8494AB" stroke-opacity="0.6" stroke-width="0.8"/>
+  <text x="493.5" y="337" fill="#8494AB" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">HMI</text>
+  <text x="540.0" y="358" fill="#EEF4FB" font-size="12" font-weight="600" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Cluster</text>
+  <text x="540.0" y="373" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">shows the verdict</text>
+  <rect x="256" y="448" width="136" height="64" rx="6" fill="#05080F"/>
+  <rect x="256" y="448" width="136" height="64" rx="6" fill="#0E1A2E" stroke="#8494AB" stroke-width="1" stroke-dasharray="4,3"/>
+  <rect x="264" y="456" width="27" height="12" rx="2" fill="none" stroke="#8494AB" stroke-opacity="0.6" stroke-width="0.8"/>
+  <text x="277.5" y="465" fill="#8494AB" font-size="7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MCP</text>
+  <text x="324.0" y="486" fill="#EEF4FB" font-size="12" font-weight="600" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" text-anchor="middle">AI red team</text>
+  <text x="324.0" y="501" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">host · attacks as IVI</text>
+
+  <!-- legend -->
+  <line x1="40" y1="556" x2="1040" y2="556" stroke="rgba(238,244,251,0.10)" stroke-width="0.8"/>
+  <rect x="40" y="572" width="14" height="10" rx="2" fill="rgba(56,189,248,0.10)" stroke="#38BDF8" stroke-width="1.2"/>
+  <text x="62" y="581" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">safety path</text>
+  <line x1="160" y1="577" x2="190" y2="577" stroke="#38BDF8" stroke-width="1.4" stroke-dasharray="5,4"/>
+  <text x="198" y="581" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">verification</text>
+  <line x1="300" y1="577" x2="330" y2="577" stroke="#8494AB" stroke-width="1.2"/>
+  <text x="338" y="581" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">data / draw</text>
+  <line x1="440" y1="577" x2="470" y2="577" stroke="#8494AB" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="478" y="581" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">read-only / attack</text>
+  <rect x="610" y="572" width="14" height="10" rx="2" fill="none" stroke="rgba(238,244,251,0.3)" stroke-width="0.8" stroke-dasharray="4,3"/>
+  <text x="632" y="581" fill="#8494AB" font-size="9" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">trust boundary</text>
+</svg>
+</div>
+</div>
+</body>
+</html>
