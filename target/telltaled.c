@@ -16,7 +16,10 @@
  *     -p  priority, SCHED_FIFO (default 60)
  *     -v  re-check period with no signal change (default 50 ms)
  *     -z  z-order of the warning-light window (default 1000)
- *     -n  check only, never move other windows (to show what happens) */
+ *     -n  check only, never move other windows (to show what happens)
+ *
+ * /dev/telltale/stats is served by its own thread, so it answers even when
+ * the main loop is stuck: a check older than 4 periods reads state=STALLED. */
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -50,6 +53,7 @@ static struct {
     char last_fault[160];
     int prio;
     uint64_t start_ns;
+    uint64_t last_frame_ns;       /* when the main loop last finished a check */
 } st = { .mu = PTHREAD_MUTEX_INITIALIZER, .state = "START" };
 
 static int cmp_u32(const void *a, const void *b)
@@ -58,6 +62,11 @@ static int cmp_u32(const void *a, const void *b)
     return x < y ? -1 : x > y;
 }
 
+/* A check older than this means the main loop is blocked or starved, for
+ * example on a Screen that cannot compose: the last verdict is then stale
+ * and is reported as STALLED, never as OK. Set from -v (4 periods, >= 200 ms). */
+static uint64_t stall_ns = 200000000ull;
+
 static size_t stats_text(char *o, size_t cap)
 {
     static uint32_t tmp[NLAT];
@@ -65,7 +74,10 @@ static size_t stats_text(char *o, size_t cap)
     size_t n = 0;
     int w;
 #define P(...) do { w = snprintf(o + n, cap - n, __VA_ARGS__); if (w > 0 && (size_t)w < cap - n) n += (size_t)w; } while (0)
-    P("state=%s\nuptime_s=%.1f\npriority=%d\nwindow_manager=%s\n", st.state, (tt_now_ns() - st.start_ns) / 1e9, st.prio, wm_role);
+    uint64_t now = tt_now_ns(), age = st.last_frame_ns ? now - st.last_frame_ns : 0;
+    P("state=%s\nuptime_s=%.1f\npriority=%d\nwindow_manager=%s\n", age > stall_ns ? "STALLED" : st.state,
+      (now - st.start_ns) / 1e9, st.prio, wm_role);
+    P("check_age_ms=%llu\n", (unsigned long long)(age / 1000000));
     P("frames=%llu\nverified=%llu\nfailed=%llu\nredraws=%llu\ndemotions=%llu\nrecoveries=%llu\n",
       (unsigned long long)st.frames, (unsigned long long)st.verified, (unsigned long long)st.failed,
       (unsigned long long)st.redraws, (unsigned long long)st.demotions, (unsigned long long)st.recoveries);
@@ -348,6 +360,7 @@ int main(int argc, char **argv)
         }
     }
     st.start_ns = tt_now_ns();
+    if ((uint64_t)verify_ms * 4 > 200) stall_ns = (uint64_t)verify_ms * 4 * 1000000ull;
     st.prio = prio;
     mlockall(MCL_CURRENT | MCL_FUTURE);
     if (tt_set_prio(prio) != 0) TT_LOG("telltaled: could not set priority %d", prio);
@@ -407,6 +420,7 @@ int main(int argc, char **argv)
         uint64_t done = tt_now_ns();
         pthread_mutex_lock(&st.mu);
         st.frames++;
+        st.last_frame_ns = done;
         st.cmd_mask = lamps.mask;
         if (bad == 0) {
             st.verified++;
