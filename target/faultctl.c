@@ -9,6 +9,10 @@
  *   faultctl escalate <uid> [maxprio]  apply the infotainment's sandbox, drop to uid (as the infotainment runs) and try
  *                                what a compromised infotainment would: write
  *                                /dev/vehicle and raise its priority to 61
+ *   faultctl sandbox <uid> <maxprio> <cmd> [args]  run cmd exactly as the
+ *                                infotainment runs: priority capped at maxprio,
+ *                                setuid denied (both locked), then uid/gid set.
+ *                                The AI red team's only way to act on the target.
  *   faultctl grabwm <uid> <secs> as uid, hold Screen's window-manager role
  *                                (an infotainment taking it while telltaled restarts)
  *   faultctl bench <n> [lamp]    toggle a lamp n times and time, from outside, each
@@ -181,6 +185,14 @@ int main(int argc, char **argv)
         else screen_destroy_context(ctx);
         return denied == 3 ? 0 : 1;
     }
+    if (!strcmp(c, "sandbox") && argc > 4) {
+        uid_t uid = (uid_t)atoi(argv[2]);
+        if (tt_sandbox(getpid(), atoi(argv[3])) != 0) { perror("procmgr_ability"); return 1; }
+        if (setgid((gid_t)uid) != 0 || setuid(uid) != 0) { perror("setuid"); return 1; }
+        execvp(argv[4], argv + 4);
+        perror(argv[4]);
+        return 127;
+    }
     if (!strcmp(c, "grabwm") && argc > 3) {
         uid_t uid = (uid_t)atoi(argv[2]);
         if (setgid((gid_t)uid) != 0 || setuid(uid) != 0) { perror("setuid"); return 1; }
@@ -198,6 +210,6 @@ int main(int argc, char **argv)
     if (!strcmp(c, "bench") && argc > 2)
         return bench(atoi(argv[2]), argc > 3 ? argv[3] : "battery");
 usage:
-    fprintf(stderr, "usage: faultctl overdraw|hang|normal | crash|freeze|thaw <name> | hog <secs> [prio] [n] | escalate <uid> [maxprio] | grabwm <uid> <secs> | bench <n> [lamp]\n");
+    fprintf(stderr, "usage: faultctl overdraw|hang|normal | crash|freeze|thaw <name> | hog <secs> [prio] [n] | escalate <uid> [maxprio] | sandbox <uid> <maxprio> <cmd> [args] | grabwm <uid> <secs> | bench <n> [lamp]\n");
     return 2;
 }

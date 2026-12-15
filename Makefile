@@ -1,7 +1,7 @@
 # Telltale. Host targets build and test the portable core; QNX targets need
 # the QNX SDP 8.0 environment (source qnxsdp-env.sh).
 #
-#   make test        host unit tests
+#   make test        host unit tests (C core + the AI red-team MCP server)
 #   make preview     host render of the cockpit to build/preview/*.ppm
 #   make qnx         all QNX binaries into build/x86_64/
 
@@ -17,6 +17,7 @@ QBINS   := $(basename $(notdir $(wildcard target/*.c)))
 .PHONY: test preview qnx clean
 test: build/test_core
 	./build/test_core
+	python3 tests/test_redteam.py
 
 build/test_core: tests/test_core.c $(CORE) src/*.h
 	@mkdir -p build
